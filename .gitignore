@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Cloudflare: local Worker state, and local secrets for wrangler dev
+.wrangler
+.dev.vars

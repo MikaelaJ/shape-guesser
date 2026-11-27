@@ -11,7 +11,7 @@ import ts from 'typescript-eslint'
 import svelteConfig from './svelte.config.js'
 
 export default defineConfig(
-  { ignores: ['dist/', 'redirect/', 'node_modules/'] },
+  { ignores: ['dist/', 'redirect/', 'node_modules/', '.wrangler/'] },
   ...svelte.configs.recommended,
   {
     files: ['**/*.svelte', '**/*.svelte.ts'],

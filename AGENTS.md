@@ -23,10 +23,13 @@ and who explains decisions.
 - Served from `mikaelajohansson.com/outlinr/`, so Vite `base` is `/outlinr/`.
   `redirect/` forwards the old `/shape-guesser/` address. Don't remove it.
 - Deploy: GitHub Actions on push to `main`: lint, test, build, upload `dist/` over SFTP.
+- Multiplayer server: a Cloudflare Worker with one Durable Object per room
+  (`server/cloudflare/`, `wrangler.jsonc`). Not deployed by CI.
 - Node 24 (`.nvmrc`), same as CI.
 - Commands: `pnpm dev`, `pnpm build` (runs `pnpm check` first), `pnpm check`,
   `pnpm lint`, `pnpm format`, `pnpm test`,
-  `pnpm data:population`, `pnpm data:lakes`.
+  `pnpm data:population`, `pnpm data:lakes`,
+  `pnpm server:dev` (the multiplayer room server, locally on port 8787).
 - Run `pnpm lint`, `pnpm test` and `pnpm build` before saying a change is done.
 
 ## 1. Svelte 5 only

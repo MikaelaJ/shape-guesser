@@ -1,0 +1,24 @@
+// The multiplayer room server: a Cloudflare Worker with one Durable Object
+// per room. Run locally with `pnpm server:dev`.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "outlinr-rooms",
+  "main": "server/cloudflare/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "RoomObject" }],
+  },
+  // SQLite-backed Durable Objects, the kind the free plan supports
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomObject"] }],
+  // Per IP address: 20 rooms created or joined per minute
+  "ratelimits": [
+    {
+      "name": "ROOM_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 20, "period": 60 },
+    },
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://mikaelajohansson.com,http://localhost:5173",
+  },
+}

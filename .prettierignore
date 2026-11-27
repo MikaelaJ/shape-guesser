@@ -4,3 +4,4 @@ pnpm-lock.yaml
 src/data/
 # Hand-written prose; formatting would only reflow tables and lists
 *.md
+.wrangler/
