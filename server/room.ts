@@ -14,8 +14,8 @@
 // the time is the server's, and distance and points come from the same
 // geo.ts and game.ts code as single player.
 
-import { CLUE_TIMES, ROUNDS, ROUND_SECONDS, pickPlaces, speedFactor } from '../src/game'
-import { distanceToPlace, scoreFor, scoreScaleFor } from '../src/geo'
+import { CLUE_TIMES, ROUNDS, ROUND_SECONDS, pickPlaces, speedFactor } from '../src/lib/game'
+import { distanceToPlace, scoreFor, scoreScaleFor } from '../src/lib/geo'
 import {
   MAX_PLAYERS,
   PROTOCOL_VERSION,
@@ -26,7 +26,7 @@ import {
   type RoundResult,
   type ServerMessage,
   type Settings,
-} from '../src/protocol'
+} from '../src/lib/protocol'
 
 // A guess may arrive this long after the time is up and still count, at
 // full time: the player's page sends its pin when its own clock runs out,

@@ -8,7 +8,7 @@ import type {
   Topology,
 } from 'topojson-specification'
 import usAtlas from 'us-atlas/states-10m.json'
-import lakeData from './data/lakes.json'
+import lakeData from '../data/lakes.json'
 import world from 'world-atlas/countries-50m.json'
 
 // The big lakes, drawn as water on top of the land: the country shapes

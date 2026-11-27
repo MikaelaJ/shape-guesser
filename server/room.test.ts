@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ROUNDS, ROUND_SECONDS } from '../src/game'
-import { MAX_PLAYERS, PROTOCOL_VERSION, type ServerMessage } from '../src/protocol'
+import { ROUNDS, ROUND_SECONDS } from '../src/lib/game'
+import { MAX_PLAYERS, PROTOCOL_VERSION, type ServerMessage } from '../src/lib/protocol'
 import { GRACE_SECONDS, createRoom, handle, type RoomEvent, type Update } from './room'
 
 // The daily challenge for this date starts with Burkina Faso (see the

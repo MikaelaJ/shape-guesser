@@ -1,7 +1,7 @@
 // Background music: one looping track, kept quiet under the sound effects.
 // The file is only downloaded once it first plays, so it doesn't slow down
 // the first load, and it fades in and out instead of starting abruptly.
-import trackUrl from './assets/alignment-of-angles.mp3'
+import trackUrl from '../assets/alignment-of-angles.mp3'
 
 const VOLUME = 0.3
 const FADE_MS = 800

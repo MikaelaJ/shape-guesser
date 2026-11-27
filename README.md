@@ -48,20 +48,21 @@ What it doesn't do: the game is about recognising a *visual* shape, so it isn't 
 
 ### How it fits together
 
-The `.ts` files are plain TypeScript with no Svelte in them, so the game's logic can be tested without a browser. The `.svelte` files handle input, display and the scene.
+The files in `src/lib/` are plain TypeScript with no Svelte in them, so the game's logic can be tested without a browser. `src/state/` holds the small shared pieces of Svelte state (`.svelte.ts`), and `src/components/` and `App.svelte` handle input, display and the scene.
 
 | File | What it does |
 | --- | --- |
-| `src/geo.ts` | Country and state data, distance to nearest border, scoring. No three.js, so the multiplayer server can use it too |
-| `src/game.ts` | Round timing, clue times and speed bonus, seeded random picks for the daily challenge (no backend needed), share squares |
-| `src/view.ts` | Lat/lon ↔ 3D conversion, arcs, the camera model, and picking: which point on the globe is under the pointer |
-| `src/scene.ts` | The parts of the 3D scene as plain three.js: globe texture, highlight, border lines, fresnel atmosphere, arc |
-| `src/facts.ts` | Clues: population (from Wikidata) and a hand-written part of the world for every country and state |
+| `src/lib/geo.ts` | Country and state data, distance to nearest border, scoring. No three.js, so the multiplayer server can use it too |
+| `src/lib/game.ts` | Round timing, clue times and speed bonus, seeded random picks for the daily challenge (no backend needed), share squares |
+| `src/lib/view.ts` | Lat/lon ↔ 3D conversion, arcs, the camera model, and picking: which point on the globe is under the pointer |
+| `src/lib/scene.ts` | The parts of the 3D scene as plain three.js: globe texture, highlight, border lines, fresnel atmosphere, arc |
+| `src/lib/facts.ts` | Clues: population (from Wikidata) and a hand-written part of the world for every country and state |
 | `src/App.svelte` | Game flow, keyboard and pointer input, announcements, focus management |
 | `src/components/Globe.svelte` | The renderer and frame loop, and keeping the scene in sync with the game: pins, highlight, arc |
 | `src/components/Silhouette.svelte` | The country outline, on an azimuthal equal-area projection centred on it |
 | `src/components/RevealPanel.svelte`, `src/components/SummaryPanel.svelte` | The result after each round, and the score at the end |
-| `src/*.test.ts` | Tests for the files above |
+| `src/state/settings.svelte.ts` | Settings remembered in localStorage, read defensively |
+| `src/lib/*.test.ts` | Tests for the files above |
 | `scripts/fetch-lakes.mjs` | Fetches the big lakes from Natural Earth |
 | `scripts/fetch-population.mjs` | Fetches the latest population of every country and state from Wikidata |
 

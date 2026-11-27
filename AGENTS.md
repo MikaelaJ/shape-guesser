@@ -32,7 +32,7 @@ Write runes-mode Svelte 5. Never use legacy syntax:
 - `let x` as reactive state → `let x = $state(…)`
 - `on:click` → `onclick`; `createEventDispatcher` → callback props
 - `<slot>` → snippets and `{@render …}`
-- Shared reactive state lives in `.svelte.ts` modules, not stores.
+- Shared reactive state lives in `.svelte.ts` modules in `src/state/`, not stores.
 
 <!-- Targets: deep proxies on big data, effects used for derived values -->
 - `$effect` is the right tool for keeping the three.js scene in sync with
@@ -45,10 +45,12 @@ Write runes-mode Svelte 5. Never use legacy syntax:
 
 ## 2. Keep the logic framework-free
 <!-- Targets: game logic leaking into components, untestable code -->
-`geo.ts`, `game.ts`, `view.ts`, `scene.ts`, `facts.ts`, `result.ts`,
-`sound.ts`, `music.ts`, `protocol.ts` and `server/room.ts` are plain TypeScript with no Svelte imports. Scoring, distances, picking, timing
-and seeded picks belong there, with tests. Components handle input, display
-and the scene.
+Everything in `src/lib/` (`geo.ts`, `game.ts`, `view.ts`, `scene.ts`,
+`facts.ts`, `result.ts`, `sound.ts`, `music.ts`, `protocol.ts`) and
+`server/room.ts` is plain TypeScript with no Svelte imports. Scoring,
+distances, picking, timing and seeded picks belong there, with tests.
+Shared rune state lives in `src/state/*.svelte.ts`. Components in
+`src/components/` (and `src/App.svelte`) handle input, display and the scene.
 - `protocol.ts` and `server/room.ts` also have no platform code (no
   Cloudflare, no Colyseus), so the multiplayer server can move between
   hosts. Sockets, timers and storage belong in a thin adapter. The room's

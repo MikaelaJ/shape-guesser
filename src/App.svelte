@@ -1,7 +1,7 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity'
-  import { cluesFor } from './facts'
-  import { CLUE_TIMES, ROUNDS, ROUND_SECONDS, pickPlaces, speedFactor, todayKey } from './game'
+  import { cluesFor } from './lib/facts'
+  import { CLUE_TIMES, ROUNDS, ROUND_SECONDS, pickPlaces, speedFactor, todayKey } from './lib/game'
   import {
     MAX_SCORE,
     angleBetween,
@@ -16,14 +16,14 @@
     scoreScaleFor,
     type LatLon,
     type Place,
-  } from './geo'
+  } from './lib/geo'
   import Globe from './components/Globe.svelte'
-  import { music } from './music'
-  import { PORTFOLIO_URL, percent, points, type Result } from './result'
+  import { music } from './lib/music'
+  import { PORTFOLIO_URL, percent, points, type Result } from './lib/result'
   import RevealPanel from './components/RevealPanel.svelte'
-  import { StoredBoolean } from './settings.svelte'
+  import { StoredBoolean } from './state/settings.svelte'
   import Silhouette from './components/Silhouette.svelte'
-  import { sounds } from './sound'
+  import { sounds } from './lib/sound'
   import SummaryPanel from './components/SummaryPanel.svelte'
   import {
     MAX_DIST,
@@ -33,7 +33,7 @@
     pickOnGlobe,
     zoomBy,
     type View,
-  } from './view'
+  } from './lib/view'
   import ZoomButtons from './components/ZoomButtons.svelte'
 
   type Phase = 'intro' | 'guessing' | 'reveal' | 'summary'

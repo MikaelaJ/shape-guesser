@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { countUp } from '../countUp.svelte'
-  import { MAX_SCORE, placeName } from '../geo'
-  import { points, type Result } from '../result'
+  import { countUp } from '../state/countUp.svelte'
+  import { MAX_SCORE, placeName } from '../lib/geo'
+  import { points, type Result } from '../lib/result'
 
   let {
     result,

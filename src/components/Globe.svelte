@@ -1,9 +1,9 @@
 <script lang="ts">
   import * as THREE from 'three'
   import type { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-  import type { LatLon, Place } from '../geo'
-  import { arcLine, atmosphere, borderLines, globeTexture, highlightTexture } from '../scene'
-  import { FOV, colors, lonDelta, toVector, type View } from '../view'
+  import type { LatLon, Place } from '../lib/geo'
+  import { arcLine, atmosphere, borderLines, globeTexture, highlightTexture } from '../lib/scene'
+  import { FOV, colors, lonDelta, toVector, type View } from '../lib/view'
 
   type Props = {
     // The camera, as a plain object that's changed every frame (see View in
