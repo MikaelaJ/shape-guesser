@@ -22,6 +22,9 @@
     </div>
   {/if}
   <p class="speed">
+    <!-- {' '} is needed: Svelte trims a plain space at the end of an {#if}
+         block, which would give "5 s left ·Speed bonus" -->
+    <!-- eslint-disable-next-line svelte/no-useless-mustaches -->
     {#if timerOn}{Math.ceil(ROUND_SECONDS - game.elapsed)} s left ·{' '}{/if}Speed bonus
     {percent(speedFactor(game.elapsed))}
   </p>

@@ -14,13 +14,18 @@ and who explains decisions.
   svelte-check supports 7 without the experimental `--tsgo` setup.
 - 3D: plain three.js, no wrapper library. Fat lines via `three/examples/jsm/lines` (`Line2`).
 - Geo: d3-geo, topojson-client; data from world-atlas, us-atlas, `src/data/*.json`.
-- Package manager: pnpm. Lint: oxlint. Tests: Vitest.
+- Package manager: pnpm. Tests: Vitest.
+- Lint: oxlint for TypeScript; ESLint only for Svelte's own rules
+  (eslint-plugin-svelte, which also reads templates); Prettier for
+  formatting. `pnpm lint` runs all three, `pnpm format` fixes formatting.
+  If a rule is wrong for a line, disable it on that line with the reason,
+  never for a whole file.
 - Served from `mikaelajohansson.com/outlinr/`, so Vite `base` is `/outlinr/`.
   `redirect/` forwards the old `/shape-guesser/` address. Don't remove it.
 - Deploy: GitHub Actions on push to `main`: lint, test, build, upload `dist/` over SFTP.
 - Node 24 (`.nvmrc`), same as CI.
 - Commands: `pnpm dev`, `pnpm build` (runs `pnpm check` first), `pnpm check`,
-  `pnpm lint`, `pnpm test`,
+  `pnpm lint`, `pnpm format`, `pnpm test`,
   `pnpm data:population`, `pnpm data:lakes`.
 - Run `pnpm lint`, `pnpm test` and `pnpm build` before saying a change is done.
 

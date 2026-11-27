@@ -52,9 +52,13 @@
 
   // Things that run every frame, before each render. The effects below
   // add to it and remove themselves when they're cleaned up.
+  // Plain Sets, not SvelteSet, on purpose: only the frame loop reads them,
+  // and nothing on screen depends on them (AGENTS.md §1).
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read only by the frame loop
   const onFrame = new Set<(delta: number) => void>()
   // Fat lines need the canvas size to know how wide a pixel is
   const size = new THREE.Vector2(1, 1)
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read only by the frame loop
   const fatLines = new Set<LineMaterial>()
 
   // Clicks are handled by the game with pickOnGlobe, not by three.js
