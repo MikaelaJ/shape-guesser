@@ -57,10 +57,12 @@ The files in `src/lib/` are plain TypeScript with no Svelte in them, so the game
 | `src/lib/view.ts` | Lat/lon ↔ 3D conversion, arcs, the camera model, and picking: which point on the globe is under the pointer |
 | `src/lib/scene.ts` | The parts of the 3D scene as plain three.js: globe texture, highlight, border lines, fresnel atmosphere, arc |
 | `src/lib/facts.ts` | Clues: population (from Wikidata) and a hand-written part of the world for every country and state |
-| `src/App.svelte` | Game flow, keyboard and pointer input, announcements, focus management |
+| `src/App.svelte` | Wires the pieces together: settings, music, the camera, focus, and which panel shows |
+| `src/state/game.svelte.ts` | The game flow: rounds, the clock, clues, guesses, results and what gets announced |
+| `src/components/globeControls.ts` | Keyboard and pointer input on the globe (spin, zoom, pinch, pins), as a Svelte attachment |
 | `src/components/Globe.svelte` | The renderer and frame loop, and keeping the scene in sync with the game: pins, highlight, arc |
 | `src/components/Silhouette.svelte` | The country outline, on an azimuthal equal-area projection centred on it |
-| `src/components/RevealPanel.svelte`, `src/components/SummaryPanel.svelte` | The result after each round, and the score at the end |
+| `src/components/IntroPanel.svelte`, `RoundPanel.svelte`, `RevealPanel.svelte`, `SummaryPanel.svelte` | The start screen, the round in progress, the result after each round, and the score at the end |
 | `src/state/settings.svelte.ts` | Settings remembered in localStorage, read defensively |
 | `src/lib/*.test.ts` | Tests for the files above |
 | `scripts/fetch-lakes.mjs` | Fetches the big lakes from Natural Earth |
