@@ -45,9 +45,7 @@ function redrawRussia(all: Place[]): Place[] {
   const russia = geometries.find((g) => g.properties.name === 'Russia')!
   const ukraine = geometries.find((g) => g.properties.name === 'Ukraine')!
   const pieceAt = (lon: number, lat: number) =>
-    russia.arcs.findIndex((arcs) =>
-      geoContains(asFeature({ type: 'Polygon', arcs }), [lon, lat]),
-    )
+    russia.arcs.findIndex((arcs) => geoContains(asFeature({ type: 'Polygon', arcs }), [lon, lat]))
   const crimea = pieceAt(34.1, 44.95) // Simferopol
   const kaliningrad = pieceAt(20.5, 54.7) // Kaliningrad city
 
@@ -123,7 +121,6 @@ const fullNames: Record<string, string> = {
   'United States of America': 'United States',
 }
 
-
 // US states from the US Census Bureau's boundaries (public domain), via the
 // us-atlas package. The ids are FIPS codes: the 50 states are 01-56, minus
 // 11, the District of Columbia; above 56 are overseas territories.
@@ -161,7 +158,9 @@ const asPosition = (p: LatLon): [number, number] => [p.lon, p.lat]
 
 function* outlinePoints(country: Place): Generator<Position> {
   const polygons =
-    country.geometry.type === 'Polygon' ? [country.geometry.coordinates] : country.geometry.coordinates
+    country.geometry.type === 'Polygon'
+      ? [country.geometry.coordinates]
+      : country.geometry.coordinates
   for (const polygon of polygons) for (const ring of polygon) yield* ring
 }
 

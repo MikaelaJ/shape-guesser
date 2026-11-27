@@ -133,7 +133,9 @@ describe('pins and guesses', () => {
     const { game, last, startDaily } = setup()
     startDaily()
     game.guess(FAR_AWAY)
-    expect(last()).toMatch(/^It was Burkina Faso\. You were [\d,]+ km away, after 0 seconds\. \d+ points\.$/)
+    expect(last()).toMatch(
+      /^It was Burkina Faso\. You were [\d,]+ km away, after 0 seconds\. \d+ points\.$/,
+    )
   })
 
   it('flies the camera out to frame the guess and the answer', () => {

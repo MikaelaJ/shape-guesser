@@ -88,7 +88,9 @@ function linesGeometry(lines: Position[][]) {
 
 const outlines = (places: Place[]) =>
   places.flatMap((place) =>
-    place.geometry.type === 'Polygon' ? place.geometry.coordinates : place.geometry.coordinates.flat(),
+    place.geometry.type === 'Polygon'
+      ? place.geometry.coordinates
+      : place.geometry.coordinates.flat(),
   )
 
 // Every country outline, lake shore and US state line, as 3D lines. Lines

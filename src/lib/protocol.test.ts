@@ -11,9 +11,9 @@ const raw = (value: unknown) => JSON.stringify(value)
 
 describe('parseClientMessage', () => {
   it('reads every kind of message', () => {
-    expect(parseClientMessage(raw({ type: 'join', name: 'Ada', version: PROTOCOL_VERSION }))).toEqual(
-      { type: 'join', name: 'Ada', version: PROTOCOL_VERSION },
-    )
+    expect(
+      parseClientMessage(raw({ type: 'join', name: 'Ada', version: PROTOCOL_VERSION })),
+    ).toEqual({ type: 'join', name: 'Ada', version: PROTOCOL_VERSION })
     expect(parseClientMessage(raw({ type: 'start', settings: { timer: false } }))).toEqual({
       type: 'start',
       settings: { timer: false },

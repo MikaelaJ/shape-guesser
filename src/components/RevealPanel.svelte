@@ -15,8 +15,16 @@
     onNext: () => void
   } = $props()
 
-  const km = countUp(() => Math.round(result.km ?? 0), 1100, () => reducedMotion)
-  const score = countUp(() => result.score, 1300, () => reducedMotion)
+  const km = countUp(
+    () => Math.round(result.km ?? 0),
+    1100,
+    () => reducedMotion,
+  )
+  const score = countUp(
+    () => result.score,
+    1300,
+    () => reducedMotion,
+  )
   const perfect = $derived(result.km === 0)
   const timedOut = $derived(result.km === null)
 

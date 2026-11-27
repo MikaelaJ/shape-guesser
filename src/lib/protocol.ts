@@ -38,11 +38,7 @@ export type RoundResult = {
 }
 
 export type ErrorCode =
-  | 'bad-message'
-  | 'room-full'
-  | 'already-started'
-  | 'already-joined'
-  | 'update-needed'
+  'bad-message' | 'room-full' | 'already-started' | 'already-joined' | 'update-needed'
 
 export type ServerMessage =
   | { type: 'welcome'; you: string; phase: Phase; hostId: string | null; players: PlayerInfo[] }
@@ -72,11 +68,7 @@ export type Phase = 'lobby' | 'guessing' | 'reveal' | 'finished'
 // whitespace collapsed, at most MAX_NAME_LENGTH characters. Empty means
 // not allowed.
 export function cleanName(name: string) {
-  const cleaned = name
-    .normalize('NFC')
-    .replace(/\p{C}/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  const cleaned = name.normalize('NFC').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()
   return [...cleaned].slice(0, MAX_NAME_LENGTH).join('').trim()
 }
 

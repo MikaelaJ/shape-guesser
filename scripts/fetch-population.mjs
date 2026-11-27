@@ -86,7 +86,12 @@ const overrideQuery = `
 
 const countries = {
   ...latest(
-    await sparql(populationQuery('P299', countryCodes.filter((c) => !(c in OVERRIDES)))),
+    await sparql(
+      populationQuery(
+        'P299',
+        countryCodes.filter((c) => !(c in OVERRIDES)),
+      ),
+    ),
   ),
   ...latest(await sparql(overrideQuery)),
 }

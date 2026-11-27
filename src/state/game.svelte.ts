@@ -112,7 +112,9 @@ export class Game {
   placePin(point: LatLon) {
     this.pin = point
     this.#play(sounds.pin)
-    this.#announce(`Pin placed at ${formatLatLon(point)}. Press Enter or the Guess button to guess.`)
+    this.#announce(
+      `Pin placed at ${formatLatLon(point)}. Press Enter or the Guess button to guess.`,
+    )
   }
 
   guess(point: LatLon | null = this.pin) {

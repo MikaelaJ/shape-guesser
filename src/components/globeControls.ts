@@ -26,7 +26,13 @@ type Options = {
 
 const normaliseLon = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180
 
-export function globeControls({ view, active, onPin, onGuess, onClue }: Options): Attachment<HTMLElement> {
+export function globeControls({
+  view,
+  active,
+  onPin,
+  onGuess,
+  onClue,
+}: Options): Attachment<HTMLElement> {
   return (element) => {
     // Keyboard play: the crosshair in the middle of the screen is the aim.
     // Arrow keys spin the globe under it, Space drops a pin, Enter guesses.

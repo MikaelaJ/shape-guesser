@@ -23,23 +23,23 @@
     <summary>How to play</summary>
     <ul>
       <li>
-        <strong>Mouse or touch:</strong> drag to spin, scroll, pinch or use the + and − buttons to
-        zoom, click to drop a pin, then press Guess.
+        <strong>Mouse or touch:</strong> drag to spin, scroll, pinch or use the + and − buttons to zoom,
+        click to drop a pin, then press Guess.
       </li>
       <li>
-        <strong>Keyboard:</strong> arrow keys spin the globe under the crosshair, + and − zoom,
-        Space drops a pin, Enter guesses, C gives a clue.
+        <strong>Keyboard:</strong> arrow keys spin the globe under the crosshair, + and − zoom, Space
+        drops a pin, Enter guesses, C gives a clue.
       </li>
       <li>
-        <strong>Time and clues:</strong> each round has {ROUND_SECONDS} seconds. The population
-        comes after {CLUE_TIMES[0]} seconds, the part of the world after
+        <strong>Time and clues:</strong> each round has {ROUND_SECONDS} seconds. The population comes
+        after {CLUE_TIMES[0]} seconds, the part of the world after
         {CLUE_TIMES[1]} and the first letter after {CLUE_TIMES[2]}. Getting a clue early skips the
         clock ahead to it.
       </li>
       <li>
-        <strong>Speed bonus:</strong> guess straight away and you keep all your points; at the end
-        of the time, half. Turn the timer off at the top to play without a time limit; clues then
-        only come when you ask, and still cost the same.
+        <strong>Speed bonus:</strong> guess straight away and you keep all your points; at the end of
+        the time, half. Turn the timer off at the top to play without a time limit; clues then only come
+        when you ask, and still cost the same.
       </li>
       <li>
         Inside the shape is a perfect score. Outside, distance is measured to its nearest border,

@@ -113,8 +113,7 @@ export function handle(previous: RoomState, event: RoomEvent, ctx: Context): Upd
   // the round started (with the timer on) plus what clues skipped. The
   // same clock as single player, where a clue moves the clock forward.
   const elapsed = (id: string) =>
-    (state.settings.timer ? (ctx.now - state.roundStartedAt) / 1000 : 0) +
-    (state.skipped[id] ?? 0)
+    (state.settings.timer ? (ctx.now - state.roundStartedAt) / 1000 : 0) + (state.skipped[id] ?? 0)
 
   const startRound = () => {
     state.phase = 'guessing'
@@ -212,10 +211,7 @@ export function handle(previous: RoomState, event: RoomEvent, ctx: Context): Upd
       // it can't be a race, so it's a broken or hostile client.
     } else if (msg.type === 'start') {
       // Only the host starts, from the lobby or to play again
-      if (
-        from === state.hostId &&
-        (state.phase === 'lobby' || state.phase === 'finished')
-      ) {
+      if (from === state.hostId && (state.phase === 'lobby' || state.phase === 'finished')) {
         state.players = connected()
         for (const p of state.players) p.total = 0
         state.settings = msg.settings
@@ -270,8 +266,7 @@ function nextWake(state: RoomState): number | null {
     .filter((p) => p.connected && !round[p.id])
     .map(
       (p) =>
-        state.roundStartedAt +
-        (ROUND_SECONDS + GRACE_SECONDS - (state.skipped[p.id] ?? 0)) * 1000,
+        state.roundStartedAt + (ROUND_SECONDS + GRACE_SECONDS - (state.skipped[p.id] ?? 0)) * 1000,
     )
   return deadlines.length ? Math.min(...deadlines) : null
 }

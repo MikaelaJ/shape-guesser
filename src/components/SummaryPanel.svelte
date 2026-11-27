@@ -19,7 +19,11 @@
   } = $props()
 
   const total = $derived(results.reduce((sum, r) => sum + r.score, 0))
-  const shown = countUp(() => total, 1500, () => reducedMotion)
+  const shown = countUp(
+    () => total,
+    1500,
+    () => reducedMotion,
+  )
   const squares = $derived(results.map((r) => scoreSquare(r.score)).join(''))
 
   // Focus moves to the score when the game ends
