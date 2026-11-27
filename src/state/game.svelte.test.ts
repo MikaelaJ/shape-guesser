@@ -119,6 +119,24 @@ describe('pins and guesses', () => {
     expect(game.results).toEqual([])
   })
 
+  it('ignores pins and guesses outside a round', () => {
+    const { game, play, announced, startDaily } = setup()
+    game.placePin(OUAGADOUGOU) // on the intro screen
+    game.guess(OUAGADOUGOU)
+    expect(game.pin).toBeNull()
+    expect(play).not.toHaveBeenCalled()
+    expect(announced).toEqual([])
+
+    startDaily()
+    game.guess(FAR_AWAY)
+    const result = game.lastResult
+    game.placePin(OUAGADOUGOU) // during the reveal
+    game.guess(OUAGADOUGOU)
+    expect(game.results).toHaveLength(1)
+    expect(game.lastResult).toBe(result)
+    expect(game.pin).toEqual(FAR_AWAY)
+  })
+
   it('scores a guess inside the place as perfect, and says so', () => {
     const { game, last, startDaily } = setup()
     startDaily()

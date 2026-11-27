@@ -109,7 +109,11 @@ export class Game {
     this.#announce(roundPrompt(1))
   }
 
+  // Pins and guesses only count while guessing. The UI only offers them
+  // then, but Game shouldn't rely on that: a second guess in the reveal
+  // would add another result for the same round.
   placePin(point: LatLon) {
+    if (this.phase !== 'guessing') return
     this.pin = point
     this.#play(sounds.pin)
     this.#announce(
@@ -118,7 +122,7 @@ export class Game {
   }
 
   guess(point: LatLon | null = this.pin) {
-    if (!point || !this.current) return
+    if (this.phase !== 'guessing' || !point || !this.current) return
     const place = this.current
     const seconds = this.elapsed
     const { km, nearest } = distanceToPlace(place, point)
