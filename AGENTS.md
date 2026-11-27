@@ -46,9 +46,14 @@ Write runes-mode Svelte 5. Never use legacy syntax:
 ## 2. Keep the logic framework-free
 <!-- Targets: game logic leaking into components, untestable code -->
 `geo.ts`, `game.ts`, `view.ts`, `scene.ts`, `facts.ts`, `result.ts`,
-`sound.ts` and `music.ts` are plain TypeScript with no Svelte imports. Scoring, distances, picking, timing
+`sound.ts`, `music.ts`, `protocol.ts` and `server/room.ts` are plain TypeScript with no Svelte imports. Scoring, distances, picking, timing
 and seeded picks belong there, with tests. Components handle input, display
 and the scene.
+- `protocol.ts` and `server/room.ts` also have no platform code (no
+  Cloudflare, no Colyseus), so the multiplayer server can move between
+  hosts. Sockets, timers and storage belong in a thin adapter. The room's
+  state stays plain JSON, and time comes in as `now` and goes out as
+  `wakeAt`.
 
 ## 3. Security
 <!-- Targets: generic "consider security" instead of concrete findings -->
