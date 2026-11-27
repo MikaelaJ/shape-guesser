@@ -10,8 +10,8 @@
   import ZoomButtons from './components/ZoomButtons.svelte'
   import { ROUNDS } from './lib/game'
   import { music } from './lib/music'
-  import type { View } from './lib/view'
   import { Announcer } from './state/announcer.svelte'
+  import { Camera } from './state/camera.svelte'
   import { Game } from './state/game.svelte'
   import { StoredBoolean } from './state/settings.svelte'
 
@@ -36,17 +36,9 @@
     return () => document.removeEventListener('visibilitychange', update)
   })
 
-  // The camera. A plain object, not $state: it changes every frame, and
-  // the globe reads it in its animation loop (see View in lib/view.ts).
-  const view: View = {
-    lat: 20,
-    lon: 10,
-    dist: 3,
-    targetLat: 20,
-    targetLon: 10,
-    targetDist: 3,
-    spin: true,
-  }
+  // The camera. Mostly plain fields, read by the globe's animation loop
+  // (see state/camera.svelte.ts).
+  const view = new Camera()
 
   function play(sound: () => void) {
     if (!soundOn.current) return

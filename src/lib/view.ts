@@ -49,8 +49,9 @@ export function arcPoints(from: LatLon, to: LatLon, segments = 64) {
 // The camera orbits the globe; the globe itself never rotates, so a point
 // clicked on its surface converts straight to latitude/longitude.
 // `lat/lon/dist` is where the camera is now, `target*` where it's heading.
-// It's a plain mutable object on purpose, not $state: it changes every
-// frame, and the globe reads it in its animation loop anyway.
+// It's mutable and mostly not reactive on purpose: it changes every frame,
+// and the globe reads it in its animation loop anyway. The game's camera
+// is a Camera (state/camera.svelte.ts), where only targetDist is $state.
 export type View = {
   lat: number
   lon: number

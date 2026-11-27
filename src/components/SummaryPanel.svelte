@@ -26,12 +26,6 @@
   )
   const squares = $derived(results.map((r) => scoreSquare(r.score)).join(''))
 
-  // Focus moves to the score when the game ends
-  let heading = $state<HTMLHeadingElement>()
-  $effect(() => {
-    heading?.focus()
-  })
-
   async function share() {
     const text = [
       `Outlinr${daily ? ` ${todayKey()}` : ''}: ${points(total)} / ${points(ROUNDS * MAX_SCORE)}`,
@@ -48,7 +42,8 @@
 </script>
 
 <section class="panel summary" aria-labelledby="summary-title">
-  <h2 id="summary-title" bind:this={heading} tabindex="-1">
+  <!-- Focus moves to the score when the game ends -->
+  <h2 id="summary-title" {@attach (heading) => heading.focus()} tabindex="-1">
     {daily ? 'Today’s score' : 'Your score'}
   </h2>
   <p class="total" aria-hidden="true">

@@ -27,13 +27,6 @@
   )
   const perfect = $derived(result.km === 0)
   const timedOut = $derived(result.km === null)
-
-  // Focus moves to where the player acts next: the button, as soon as the
-  // result is shown
-  let button = $state<HTMLButtonElement>()
-  $effect(() => {
-    button?.focus()
-  })
 </script>
 
 <section class="panel reveal" aria-labelledby="reveal-title">
@@ -58,7 +51,9 @@
   <div class="meter" aria-hidden="true">
     <div class="meter-fill" style:width="{(score.current / MAX_SCORE) * 100}%"></div>
   </div>
-  <button bind:this={button} type="button" class="primary" onclick={onNext}>
+  <!-- Focus moves to where the player acts next: this button, as soon as
+       the result is shown -->
+  <button {@attach (button) => button.focus()} type="button" class="primary" onclick={onNext}>
     {isLast ? 'See results' : 'Next round'}
   </button>
 </section>

@@ -24,8 +24,6 @@
   const guess = $derived(reveal?.guess ?? null)
   const nearest = $derived(reveal?.nearest ?? null)
 
-  let host = $state<HTMLDivElement>()
-
   // The scene, built once. Plain three.js objects, never in $state (see
   // AGENTS.md §1). Disposed when the globe goes away.
   const scene = new THREE.Scene()
@@ -61,13 +59,14 @@
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read only by the frame loop
   const fatLines = new Set<LineMaterial>()
 
+  // The renderer, attached to the scene's <div> with {@attach renderTo}:
+  // set up when the element appears, torn down when it goes. The function
+  // never changes, so it runs once. Like an effect, it would rerun if it
+  // read reactive state while setting up, so props are only read inside the
+  // animation loop, which isn't tracked.
   // Clicks are handled by the game with pickOnGlobe, not by three.js
   // events, so the canvas only draws.
-  $effect(() => {
-    // This effect must only run once: it reads `host` (set once by
-    // bind:this) and nothing else reactive. Props are read inside the
-    // animation loop, which isn't tracked.
-    const element = host!
+  function renderTo(element: HTMLDivElement) {
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
@@ -130,7 +129,7 @@
       renderer.dispose()
       renderer.domElement.remove()
     }
-  })
+  }
 
   // Adds a pin, and removes it again when the effect that added it reruns
   // or the globe goes away. Pins shrink as you zoom in, so they stay about
@@ -209,7 +208,7 @@
   })
 </script>
 
-<div class="scene" bind:this={host}></div>
+<div class="scene" {@attach renderTo}></div>
 
 <style>
   .scene {
