@@ -65,6 +65,9 @@ export type Context = {
   newSeed: () => string
 }
 
+// `to: 'all'` means every player who has joined, never a connection that
+// hasn't: game messages (the seed, everyone's pins) are only for players.
+// Adapters must keep to that.
 export type Outgoing = { to: 'all' | string; msg: ServerMessage }
 
 export type Update = {
