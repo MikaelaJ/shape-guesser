@@ -1,6 +1,6 @@
 <script lang="ts">
   import { geoAzimuthalEqualArea, geoCentroid, geoPath } from 'd3-geo'
-  import type { Place } from './geo'
+  import type { Place } from '../geo'
 
   // The country's or US state's outline on its own, with no map around it.
   // The projection is centred on the place itself, so the shape isn't

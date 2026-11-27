@@ -17,14 +17,14 @@
     type LatLon,
     type Place,
   } from './geo'
-  import Globe from './Globe.svelte'
+  import Globe from './components/Globe.svelte'
   import { music } from './music'
   import { PORTFOLIO_URL, percent, points, type Result } from './result'
-  import RevealPanel from './RevealPanel.svelte'
+  import RevealPanel from './components/RevealPanel.svelte'
   import { StoredBoolean } from './settings.svelte'
-  import Silhouette from './Silhouette.svelte'
+  import Silhouette from './components/Silhouette.svelte'
   import { sounds } from './sound'
-  import SummaryPanel from './SummaryPanel.svelte'
+  import SummaryPanel from './components/SummaryPanel.svelte'
   import {
     MAX_DIST,
     MIN_DIST,
@@ -34,7 +34,7 @@
     zoomBy,
     type View,
   } from './view'
-  import ZoomButtons from './ZoomButtons.svelte'
+  import ZoomButtons from './components/ZoomButtons.svelte'
 
   type Phase = 'intro' | 'guessing' | 'reveal' | 'summary'
 

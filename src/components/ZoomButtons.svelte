@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_DIST, MIN_DIST, ZOOM_STEP, zoomBy, type View } from './view'
+  import { MAX_DIST, MIN_DIST, ZOOM_STEP, zoomBy, type View } from '../view'
 
   // On-screen zoom buttons, for anyone without a scroll wheel or pinch.
   // Disabled at the zoom limits, which is checked a few times a second

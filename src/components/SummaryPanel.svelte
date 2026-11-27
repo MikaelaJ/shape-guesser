@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { countUp } from './countUp.svelte'
-  import { ROUNDS, scoreSquare, todayKey } from './game'
-  import { formatKm, MAX_SCORE, placeName } from './geo'
-  import { GAME_URL, points, type Result } from './result'
+  import { countUp } from '../countUp.svelte'
+  import { ROUNDS, scoreSquare, todayKey } from '../game'
+  import { formatKm, MAX_SCORE, placeName } from '../geo'
+  import { GAME_URL, points, type Result } from '../result'
 
   let {
     results,
