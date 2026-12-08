@@ -25,6 +25,16 @@ describe('parseClientMessage', () => {
     })
     expect(parseClientMessage(raw({ type: 'clue' }))).toEqual({ type: 'clue' })
     expect(parseClientMessage(raw({ type: 'ready' }))).toEqual({ type: 'ready' })
+    const token = crypto.randomUUID()
+    expect(parseClientMessage(raw({ type: 'rejoin', token, version: PROTOCOL_VERSION }))).toEqual({
+      type: 'rejoin',
+      token,
+      version: PROTOCOL_VERSION,
+    })
+    expect(parseClientMessage(raw({ type: 'skip', playerId: 'abc-123' }))).toEqual({
+      type: 'skip',
+      playerId: 'abc-123',
+    })
   })
 
   it('drops fields it doesn’t know', () => {
@@ -58,6 +68,13 @@ describe('parseClientMessage', () => {
       raw({ type: 'guess', lat: '1', lon: 0 }),
       raw({ type: 'guess', lat: 0 }),
       '{"type":"guess","lat":1e999,"lon":0}', // Infinity
+      raw({ type: 'rejoin', token: 'abc' }), // no version
+      raw({ type: 'rejoin', token: '', version: 1 }),
+      raw({ type: 'rejoin', token: 42, version: 1 }),
+      raw({ type: 'rejoin', token: 'x'.repeat(65), version: 1 }),
+      raw({ type: 'skip' }),
+      raw({ type: 'skip', playerId: { id: 'ada' } }),
+      raw({ type: 'skip', playerId: '__proto__' }),
     ]
     for (const data of bad) expect(parseClientMessage(data), String(data)).toBeNull()
   })

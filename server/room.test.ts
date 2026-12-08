@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROUNDS, ROUND_SECONDS } from '../src/lib/game'
 import { MAX_PLAYERS, PROTOCOL_VERSION, type ServerMessage } from '../src/lib/protocol'
-import { GRACE_SECONDS, createRoom, handle, type RoomEvent, type Update } from './room'
+import { GRACE_SECONDS, createRoom, handle, isJoined, type RoomEvent, type Update } from './room'
 
 // The daily challenge for this date starts with Burkina Faso (see the
 // pinned test in game.test.ts), so a pin in Ouagadougou is inside round 1
@@ -14,9 +14,10 @@ function setup() {
   let state = createRoom()
   let now = 1_000_000
   let last: Update
+  let tokens = 0
 
   const run = (event: RoomEvent) => {
-    last = handle(state, event, { now, newSeed: () => SEED })
+    last = handle(state, event, { now, newSeed: () => SEED, newToken: () => `token-${++tokens}` })
     state = last.state
     return last
   }
@@ -32,6 +33,9 @@ function setup() {
     join: (id: string, name = id) => say(id, { type: 'join', name, version: PROTOCOL_VERSION }),
     start: (from = 'ada', timer = true) => say(from, { type: 'start', settings: { timer } }),
     guess: (from: string, at = OUAGADOUGOU) => say(from, { type: 'guess', ...at }),
+    leave: (from: string) => run({ kind: 'disconnect', from }),
+    rejoin: (from: string, token: string) =>
+      say(from, { type: 'rejoin', token, version: PROTOCOL_VERSION }),
     wait: (seconds: number) => {
       now += seconds * 1000
     },
@@ -57,6 +61,17 @@ describe('joining', () => {
     expect(room.state.hostId).toBe('ada')
     expect(ofType(update, 'bo', 'welcome')[0]).toMatchObject({ you: 'bo', phase: 'lobby' })
     expect(ofType(update, 'ada', 'players')[0].players.map((p) => p.name)).toEqual(['Ada', 'Bo'])
+  })
+
+  it('gives each player a rejoin token, and nobody else sees it', () => {
+    const room = setup()
+    const ada = room.join('ada')
+    const bo = room.join('bo')
+    expect(ofType(ada, 'ada', 'welcome')[0].token).toBe('token-1')
+    expect(ofType(bo, 'bo', 'welcome')[0].token).toBe('token-2')
+    const shared = [...ada.send, ...bo.send].filter((o) => o.to !== 'ada' && o.to !== 'bo')
+    expect(JSON.stringify(shared)).not.toMatch(/token/)
+    expect(JSON.stringify(messages(bo, 'ada'))).not.toMatch(/token-2/)
   })
 
   it('cleans the name', () => {
@@ -257,6 +272,169 @@ describe('leaving mid-game', () => {
     expect(ofType(update, 'ada', 'roundEnded')[0].results.bo.score).toBe(0)
     // Still listed, with their points so far
     expect(room.state.players.find((p) => p.id === 'bo')?.connected).toBe(false)
+  })
+})
+
+describe('rejoining', () => {
+  // Ada and Bo in round 1; Bo's connection drops
+  function midRound() {
+    const room = setup()
+    room.join('ada')
+    room.join('bo')
+    room.start()
+    room.leave('bo')
+    return room
+  }
+
+  it('puts the player back in their seat, with their id and points', () => {
+    const room = midRound()
+    room.wait(20)
+    const update = room.rejoin('bo-2', 'token-2')
+    expect(ofType(update, 'bo-2', 'welcome')[0]).toMatchObject({ you: 'bo', phase: 'guessing' })
+    expect(room.state.players.find((p) => p.id === 'bo')?.connected).toBe(true)
+    expect(isJoined(room.state, 'bo-2')).toBe(true)
+    // The others see Bo back, but never Bo's token
+    expect(ofType(update, 'ada', 'players')[0].players.every((p) => p.connected)).toBe(true)
+    expect(JSON.stringify(messages(update, 'ada'))).not.toMatch(/token-2/)
+  })
+
+  it('catches up with the round, on the same clock as before', () => {
+    const room = midRound()
+    room.wait(20)
+    const update = room.rejoin('bo-2', 'token-2')
+    expect(messages(update, 'bo-2').map((m) => m.type)).toEqual([
+      'welcome',
+      'roundStarted',
+      'clock',
+      'players',
+    ])
+    expect(ofType(update, 'bo-2', 'clock')[0].elapsed).toBe(20)
+    // A guess on the new connection counts for Bo
+    expect(ofType(room.guess('bo-2'), 'bo-2', 'yourResult')[0].result.seconds).toBe(20)
+    expect(room.state.results[0].bo).toBeDefined()
+  })
+
+  it('gives back your own result if you had already guessed', () => {
+    const room = setup()
+    room.join('ada')
+    room.join('bo')
+    room.start()
+    room.guess('bo')
+    room.leave('bo')
+    const update = room.rejoin('bo-2', 'token-2')
+    expect(ofType(update, 'bo-2', 'yourResult')[0].result.score).toBe(5000)
+    expect(ofType(update, 'bo-2', 'clock')).toEqual([])
+  })
+
+  it('shows the result of a round that ended while you were gone', () => {
+    const room = midRound()
+    room.guess('ada')
+    const update = room.rejoin('bo-2', 'token-2')
+    expect(ofType(update, 'bo-2', 'roundEnded')[0].results.bo.score).toBe(0)
+    // And the next round waits for Bo to be ready
+    room.say('ada', { type: 'ready' })
+    expect(room.state.phase).toBe('reveal')
+  })
+
+  it('gives 0 straight away if your time ran out while you were gone', () => {
+    const room = midRound()
+    room.guess('ada')
+    // Bo isn't waited for, so the round has ended; play on into round 2
+    room.say('ada', { type: 'ready' })
+    room.leave('ada') // and Ada drops too, so nobody is waiting
+    room.wait(ROUND_SECONDS + GRACE_SECONDS + 1)
+    room.rejoin('bo-2', 'token-2')
+    expect(room.state.results[1].bo.score).toBe(0)
+  })
+
+  it('keeps the round going for a lone player whose connection drops', () => {
+    const room = setup()
+    room.join('ada')
+    room.start('ada', false)
+    room.leave('ada')
+    expect(room.state.phase).toBe('guessing')
+    room.rejoin('ada-2', 'token-1')
+    expect(ofType(room.guess('ada-2'), 'ada-2', 'yourResult')[0].result.score).toBe(5000)
+  })
+
+  it('refuses a token that doesn’t match a seat, without closing, so the page can join instead', () => {
+    const room = midRound()
+    const update = room.rejoin('eve', 'token-1x')
+    expect(ofType(update, 'eve', 'error')[0].code).toBe('cannot-rejoin')
+    expect(update.close).toEqual([])
+    expect(isJoined(room.state, 'eve')).toBe(false)
+  })
+
+  it('has no seats to come back to outside a game', () => {
+    const room = setup()
+    room.join('ada')
+    room.join('bo')
+    room.leave('bo')
+    expect(ofType(room.rejoin('bo-2', 'token-2'), 'bo-2', 'error')[0].code).toBe('cannot-rejoin')
+    // But joining again works
+    expect(ofType(room.join('bo-2', 'Bo'), 'bo-2', 'welcome')).toHaveLength(1)
+  })
+
+  it('lets the newest connection win, and closes the old one', () => {
+    const room = setup()
+    room.join('ada')
+    room.join('bo')
+    room.start()
+    // Bo's old connection never closed (a phone that dropped off the network)
+    const update = room.rejoin('bo-2', 'token-2')
+    expect(ofType(update, 'bo', 'error')[0].code).toBe('replaced')
+    expect(update.close).toEqual(['bo'])
+    expect(isJoined(room.state, 'bo')).toBe(false)
+    // The old connection can't play any more, and its late close changes nothing
+    expect(room.guess('bo').send).toEqual([])
+    room.leave('bo')
+    expect(room.state.players.find((p) => p.id === 'bo')?.connected).toBe(true)
+  })
+
+  it('makes a returning player host if nobody else is', () => {
+    const room = setup()
+    room.join('ada')
+    room.start()
+    room.leave('ada')
+    expect(room.state.hostId).toBeNull()
+    room.rejoin('ada-2', 'token-1')
+    expect(room.state.hostId).toBe('ada')
+  })
+})
+
+describe('skipping', () => {
+  it('lets the host stop waiting for a guess, which scores 0', () => {
+    const room = setup()
+    room.join('ada')
+    room.join('bo')
+    room.start('ada', false)
+    room.guess('ada')
+    const update = room.say('ada', { type: 'skip', playerId: 'bo' })
+    expect(ofType(update, 'ada', 'roundEnded')[0].results.bo.score).toBe(0)
+  })
+
+  it('lets the host stop waiting for someone to be ready', () => {
+    const room = setup()
+    room.join('ada')
+    room.join('bo')
+    room.start()
+    room.guess('ada')
+    room.guess('bo')
+    room.say('ada', { type: 'ready' })
+    room.say('ada', { type: 'skip', playerId: 'bo' })
+    expect(room.state.phase).toBe('guessing')
+    expect(room.state.round).toBe(1)
+  })
+
+  it('is for the host only', () => {
+    const room = setup()
+    room.join('ada')
+    room.join('bo')
+    room.start('ada', false)
+    room.guess('bo')
+    room.say('bo', { type: 'skip', playerId: 'ada' })
+    expect(room.state.results[0].ada).toBeUndefined()
+    expect(room.state.phase).toBe('guessing')
   })
 })
 

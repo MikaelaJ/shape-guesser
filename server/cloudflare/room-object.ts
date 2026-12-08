@@ -14,7 +14,7 @@
 
 import { DurableObject } from 'cloudflare:workers'
 import { MAX_PLAYERS } from '../../src/lib/protocol'
-import { createRoom, handle, type RoomEvent, type RoomState, type Update } from '../room'
+import { createRoom, handle, isJoined, type RoomEvent, type RoomState, type Update } from '../room'
 import { MessageLimit } from './guards'
 
 // An empty room is deleted after this long, so abandoned rooms don't
@@ -69,8 +69,8 @@ export class RoomObject extends DurableObject<Env> {
       if (this.ctx.getWebSockets().length >= MAX_SOCKETS)
         return new Response('Room is busy', { status: 503 })
       const { 0: client, 1: server } = new WebSocketPair()
-      // The id is the player's id in room.ts. Kept as a tag, which
-      // survives hibernation, so the socket can be found by it later.
+      // The connection's id in room.ts. Kept as a tag, which survives
+      // hibernation, so the socket can be found by it later.
       this.ctx.acceptWebSocket(server, [crypto.randomUUID()])
       return new Response(null, { status: 101, webSocket: client })
     }
@@ -130,6 +130,7 @@ export class RoomObject extends DurableObject<Env> {
     const update = handle(this.#stored.room, event, {
       now: Date.now(),
       newSeed: () => crypto.randomUUID(),
+      newToken: () => crypto.randomUUID(),
     })
     // Saved before anything is sent. Cloudflare also holds outgoing
     // messages until the write is confirmed, so nobody ever sees a
@@ -143,13 +144,13 @@ export class RoomObject extends DurableObject<Env> {
   }
 
   #send({ send, close }: Update) {
-    const sockets = this.ctx.getWebSockets()
+    const room = this.#stored?.room
+    if (!room) return
+    // 'all' means everyone who has joined, not sockets that haven't (yet)
+    const joined = this.ctx.getWebSockets().filter((ws) => isJoined(room, this.#idOf(ws)))
     for (const { to, msg } of send) {
       const text = JSON.stringify(msg)
-      for (const ws of to === 'all' ? sockets : this.ctx.getWebSockets(to)) {
-        // 'all' means everyone who has joined, not sockets still in the lobby door
-        if (to === 'all' && !this.#stored?.room.players.some((p) => p.id === this.#idOf(ws)))
-          continue
+      for (const ws of to === 'all' ? joined : this.ctx.getWebSockets(to)) {
         try {
           ws.send(text)
         } catch {
