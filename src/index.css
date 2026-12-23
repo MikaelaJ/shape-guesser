@@ -484,6 +484,11 @@ button.primary:disabled {
 }
 .board .who {
   overflow-wrap: anywhere;
+  /* A single very wide character can't push the points out of the row */
+  min-width: 0;
+  overflow: hidden;
+  /* A right-to-left name still starts at the column's left edge */
+  text-align: left;
 }
 .board .pts {
   text-align: right;
@@ -499,6 +504,9 @@ button.primary:disabled {
   color: var(--text);
   border-left: 3px solid var(--accent);
   padding-left: 0.6rem;
+}
+.daily-board .name-error {
+  margin: -0.25rem 0 0.75rem;
 }
 
 .zoom {

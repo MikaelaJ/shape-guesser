@@ -4,6 +4,7 @@ import {
   MAX_NAME_LENGTH,
   PROTOCOL_VERSION,
   cleanName,
+  nameProblem,
   parseClientMessage,
 } from './protocol'
 
@@ -102,5 +103,50 @@ describe('cleanName', () => {
 
   it(`cuts names to ${MAX_NAME_LENGTH} characters`, () => {
     expect([...cleanName('🌍'.repeat(30))]).toHaveLength(MAX_NAME_LENGTH)
+  })
+})
+
+describe('cleanName, against names meant to look wrong', () => {
+  it('removes letters that draw as blank space', () => {
+    expect(cleanName('\u3164\u3164')).toBe('') // Hangul filler
+    expect(cleanName('\u2800Ada\u2800')).toBe('Ada') // blank Braille cell
+  })
+
+  it('keeps at most 3 accent marks in a row ("Zalgo" text draws over other rows)', () => {
+    const zalgo = 'Z' + '\u0336\u0353\u0330\u0347\u0359\u0308'.repeat(3)
+    expect([...cleanName(zalgo)]).toHaveLength(4)
+  })
+
+  it('keeps real accents and scripts as they are', () => {
+    for (const name of ['Nguyễn Văn An', 'नमस्ते', 'สวัสดี', 'Zoë', 'Åsa 🌍'])
+      expect(cleanName(name), name).toBe(name.normalize('NFC'))
+  })
+
+  it('keeps the joiner inside an emoji like 👨‍👩‍👧, but not a stray one', () => {
+    expect(cleanName('Ada 👨\u200d👩\u200d👧')).toBe('Ada 👨\u200d👩\u200d👧')
+    expect(cleanName('\u200dAda\u200d\u200d')).toBe('Ada')
+  })
+})
+
+describe('nameProblem', () => {
+  it('accepts ordinary names, near misses included', () => {
+    for (const name of ['Ada', 'Mod Squad', 'Modric', 'Ada.Lovelace', 'node.js fan', '42'])
+      expect(nameProblem(name), name).toBeNull()
+  })
+
+  it('needs at least one letter or number', () => {
+    expect(nameProblem('')).toBe('empty')
+    for (const name of ['.....', '🌍🔥', '\ufdfd'])
+      expect(nameProblem(name), name).toBe('no-letters')
+  })
+
+  it('refuses web addresses', () => {
+    for (const name of ['https://x.io', 'www.example', 'visit evil.com', 'shop.ONLINE'])
+      expect(nameProblem(name), name).toBe('link')
+  })
+
+  it('refuses names that could pass for the game speaking', () => {
+    for (const name of ['Admin', 'OUTLINR', 'mod', 'O.f.f.i.c.i.a.l'])
+      expect(nameProblem(name), name).toBe('reserved')
   })
 })

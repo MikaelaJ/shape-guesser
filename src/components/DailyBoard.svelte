@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fetchBoard } from '../lib/dailyClient'
   import type { Board } from '../lib/leaderboard'
-  import { MAX_NAME_LENGTH, cleanName } from '../lib/protocol'
+  import { MAX_NAME_LENGTH, cleanName, nameProblem, type NameProblem } from '../lib/protocol'
   import { points } from '../lib/result'
   import type { Game } from '../state/game.svelte'
   import { readText, writeText } from '../state/settings.svelte'
@@ -17,10 +17,15 @@
   const NAME_KEY = 'shape-guesser:name'
 
   // Remembered from the last time, so a regular doesn't type it every day
-  let name = $state(readText(NAME_KEY, (value) => cleanName(value) === value) ?? '')
+  // (localStorage is untrusted: only a name that passes the checks is used)
+  let name = $state(
+    readText(NAME_KEY, (value) => cleanName(value) === value && !nameProblem(value)) ?? '',
+  )
   let sending = $state(false)
   let declined = $state(false)
   let error = $state('')
+  // What's wrong with the name, shown next to the field
+  let nameError = $state('')
   let board = $state.raw<Board | null>(null)
   let loadingBoard = $state(false)
   // Your entry, once submitted, to mark it on the board
@@ -35,6 +40,13 @@
     'timer-changed': 'The timer was changed during the game, so it can’t go on the board.',
   }
 
+  const nameErrors: Record<NameProblem, string> = {
+    empty: 'Please type a name.',
+    'no-letters': 'Use at least one letter or number.',
+    link: 'Names can’t contain web addresses.',
+    reserved: 'That name is reserved. Please choose another.',
+  }
+
   const errors: Record<string, string> = {
     'too-many-scores': 'This connection has already added 5 scores today.',
     'board-closed': 'Today’s board has closed.',
@@ -46,13 +58,16 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault()
     const cleaned = cleanName(name)
-    if (!cleaned) {
-      error = 'Please type a name.'
-      announce(error)
+    const problem = nameProblem(cleaned)
+    if (problem) {
+      // Focus stays in the field, which now describes the problem too
+      nameError = nameErrors[problem]
+      announce(nameError)
       return
     }
     sending = true
     error = ''
+    nameError = ''
     const outcome = await game.submit(cleaned)
     sending = false
     if (!outcome.ok) {
@@ -99,9 +114,10 @@
         {#each board.top as entry, i (i)}
           <li class={{ mine: isMine(entry) }}>
             <span class="rank">{entry.rank}</span>
-            <span class="who">
+            <!-- bdi: a right-to-left name can't reorder the rank and points -->
+            <bdi class="who">
               {entry.name}{#if isMine(entry)}<span class="sr-only"> (you)</span>{/if}
-            </span>
+            </bdi>
             <span class="pts">{points(entry.score)}</span>
           </li>
         {/each}
@@ -122,9 +138,14 @@
         bind:value={name}
         maxlength={MAX_NAME_LENGTH}
         autocomplete="nickname"
-        aria-describedby="board-name-help"
+        aria-describedby={nameError ? 'board-name-error board-name-help' : 'board-name-help'}
+        aria-invalid={nameError ? 'true' : undefined}
+        oninput={() => (nameError = '')}
         required
       />
+      {#if nameError}
+        <p id="board-name-error" class="error name-error">{nameError}</p>
+      {/if}
       <div class="actions">
         <button type="submit" class="primary" disabled={sending}>
           {sending ? 'Adding…' : 'Add my score'}

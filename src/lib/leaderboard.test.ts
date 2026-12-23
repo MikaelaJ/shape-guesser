@@ -111,5 +111,9 @@ describe('parseSubmit', () => {
     expect(parseSubmit({ name: '  Ada‮ ' })).toEqual({ name: 'Ada' })
     expect(parseSubmit({ name: '   ' })).toBeNull()
     expect(parseSubmit({ name: 42 })).toBeNull()
+    // The server refuses what the page should have caught
+    expect(parseSubmit({ name: 'visit evil.com' })).toBeNull()
+    expect(parseSubmit({ name: 'Admin' })).toBeNull()
+    expect(parseSubmit({ name: '\u3164\u3164' })).toBeNull()
   })
 })

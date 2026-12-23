@@ -91,13 +91,62 @@ export type ServerMessage =
 
 export type Phase = 'lobby' | 'guessing' | 'reveal' | 'finished'
 
-// A display name: no control or invisible formatting characters (which
-// include the bidi overrides that can make a name look like another),
-// whitespace collapsed, at most MAX_NAME_LENGTH characters. Empty means
-// not allowed.
+// A display name, cleaned of what can't be meant: control and invisible
+// formatting characters (which include the bidi overrides that can make a
+// name look like another), "filler" letters that draw as nothing, accents
+// stacked beyond any real script's need ("Zalgo" text, which draws over
+// the rows around it), and extra whitespace. At most MAX_NAME_LENGTH
+// characters. Empty means nothing usable was left.
 export function cleanName(name: string) {
-  const cleaned = name.normalize('NFC').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()
+  const cleaned = name
+    .normalize('NFC')
+    // Keep the zero-width joiners (ZWJ, ZWNJ): emoji like 👨‍👩‍👧 and
+    // scripts like Persian need them. Every other invisible one goes.
+    .replace(/[^\P{C}\u200c\u200d]/gu, '')
+    .replace(INVISIBLE_LETTERS, '')
+    // Up to 3 marks in a row is enough for any language (Vietnamese, Thai,
+    // Hindi); more is decoration
+    .replace(/(\p{M}{3})\p{M}+/gu, '$1')
+    .replace(/\s+/g, ' ')
+    // A joiner only makes sense between two characters
+    .replace(/[\u200c\u200d]{2,}/g, '\u200d')
+    .replace(/(^|\s)[\u200c\u200d]+|[\u200c\u200d]+(?=\s|$)/g, '$1')
+    .trim()
   return [...cleaned].slice(0, MAX_NAME_LENGTH).join('').trim()
+}
+
+// Letters and symbols that draw as blank space but aren't whitespace, so
+// \s doesn't catch them: Hangul fillers, the blank Braille cell
+const INVISIBLE_LETTERS = /[\u115f\u1160\u3164\uffa0\u2800]/g
+
+// Why a cleaned name can't be used on the public board, or null if it can
+export type NameProblem = 'empty' | 'no-letters' | 'link' | 'reserved'
+
+// Names that could pass for the game or its maker speaking
+const RESERVED = new Set([
+  'outlinr',
+  'admin',
+  'administrator',
+  'moderator',
+  'mod',
+  'official',
+  'system',
+  'server',
+  'staff',
+])
+
+// Something that looks like a web address or a domain ("evil.com"):
+// the board isn't a place to advertise
+const LINK =
+  /https?:|www\.|\p{L}\.(?:com|net|org|info|biz|io|co|me|se|ru|xyz|app|dev|gg|tv|ly|link|site|online|shop)(?![\p{L}\p{N}])/iu
+
+export function nameProblem(name: string): NameProblem | null {
+  if (!name) return 'empty'
+  if (!/[\p{L}\p{N}]/u.test(name)) return 'no-letters'
+  if (LINK.test(name)) return 'link'
+  const bare = name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  if (RESERVED.has(bare)) return 'reserved'
+  return null
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

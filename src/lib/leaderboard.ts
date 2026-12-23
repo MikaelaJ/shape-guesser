@@ -12,7 +12,7 @@
 
 import { CLUE_TIMES, ROUNDS } from './game'
 import type { LatLon } from './geo'
-import { cleanName, type RoundResult } from './protocol'
+import { cleanName, nameProblem, type RoundResult } from './protocol'
 
 // How many names a board shows
 export const BOARD_SIZE = 20
@@ -132,5 +132,7 @@ export function parseMove(value: unknown): Move | null {
 export function parseSubmit(value: unknown): SubmitRequest | null {
   if (!isRecord(value) || typeof value.name !== 'string') return null
   const name = cleanName(value.name)
-  return name ? { name } : null
+  // The page checks first and says why (see DailyBoard.svelte); this is
+  // the server refusing whatever got past it
+  return nameProblem(name) ? null : { name }
 }
