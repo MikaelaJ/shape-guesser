@@ -19,7 +19,14 @@
 // phone that locked) can come back on a new one with the player's secret
 // token, and take its seat again.
 
-import { CLUE_TIMES, ROUNDS, ROUND_SECONDS, pickPlaces, scoreRound } from '../src/lib/game'
+import {
+  CLUE_TIMES,
+  GRACE_SECONDS,
+  ROUNDS,
+  ROUND_SECONDS,
+  pickPlaces,
+  scoreRound,
+} from '../src/lib/game'
 import {
   MAX_PLAYERS,
   PROTOCOL_VERSION,
@@ -31,11 +38,6 @@ import {
   type ServerMessage,
   type Settings,
 } from '../src/lib/protocol'
-
-// A guess may arrive this long after the time is up and still count, at
-// full time: the player's page sends its pin when its own clock runs out,
-// and the message takes a moment to arrive.
-export const GRACE_SECONDS = 2
 
 // The server-only part of a player, never sent to anyone else
 export type Seat = {

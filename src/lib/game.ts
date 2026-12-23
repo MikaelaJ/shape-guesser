@@ -6,6 +6,12 @@ export const ROUNDS = 5
 export const ROUND_SECONDS = 60
 export const CLUE_TIMES = [15, 30, 45]
 
+// When the server keeps the clock: a guess may arrive this long after the
+// time is up and still count, at full time. The player's page sends its
+// pin when its own clock runs out, and the message takes a moment to
+// arrive.
+export const GRACE_SECONDS = 2
+
 // The faster you guess, the more of the points you keep: all of them
 // straight away, half when the time runs out
 export const speedFactor = (seconds: number) =>

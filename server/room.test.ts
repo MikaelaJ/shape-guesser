@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { ROUNDS, ROUND_SECONDS } from '../src/lib/game'
+import { GRACE_SECONDS, ROUNDS, ROUND_SECONDS } from '../src/lib/game'
 import { MAX_PLAYERS, PROTOCOL_VERSION, type ServerMessage } from '../src/lib/protocol'
-import { GRACE_SECONDS, createRoom, handle, isJoined, type RoomEvent, type Update } from './room'
+import { createRoom, handle, isJoined, type RoomEvent, type Update } from './room'
 
 // The daily challenge for this date starts with Burkina Faso (see the
 // pinned test in game.test.ts), so a pin in Ouagadougou is inside round 1
