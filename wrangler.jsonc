@@ -13,7 +13,7 @@
       // From `wrangler d1 create outlinr`. Not a secret: only this
       // account's Workers can use it. wrangler dev ignores it and uses a
       // local copy in .wrangler/.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "748817a1-9317-4bf9-ba97-39af4936b8bc",
       "migrations_dir": "migrations",
     },
   ],
