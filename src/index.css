@@ -414,9 +414,11 @@ button.primary:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-/* The daily leaderboard, inside the summary */
+/* The daily leaderboard, inside the summary. With the board the summary
+   can be taller than the screen: it scrolls inside itself, and stays
+   clear of the header (5rem above and below while centred). */
 .summary {
-  max-height: calc(100% - 6rem);
+  max-height: calc(100% - 10rem);
   overflow-y: auto;
 }
 .board-note {
@@ -548,6 +550,12 @@ button.primary:disabled {
   }
   .reveal h2 {
     font-size: 2rem;
+  }
+  /* Just below the header, whose buttons wrap to two lines here */
+  .summary {
+    top: 5rem;
+    translate: -50% 0;
+    max-height: calc(100% - 6rem);
   }
 }
 
