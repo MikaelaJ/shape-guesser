@@ -3,7 +3,14 @@
   import { MAX_SCORE } from '../lib/geo'
   import { points } from '../lib/result'
 
-  let { onPlay }: { onPlay: (daily: boolean) => void } = $props()
+  let {
+    onPlay,
+    board,
+  }: {
+    onPlay: (daily: boolean) => void
+    // What the daily means for the leaderboard, or null without one
+    board: 'timed' | 'untimed' | 'played' | null
+  } = $props()
 </script>
 
 <section class="panel intro" aria-labelledby="intro-title">
@@ -19,6 +26,21 @@
     </button>
     <button type="button" onclick={() => onPlay(false)}>Random shapes</button>
   </div>
+  {#if board === 'timed'}
+    <!-- Said before the game starts, as AGENTS.md §8 asks: on the timed
+         daily the clock doesn't pause in another tab -->
+    <p class="board-note">
+      Today’s challenge can go on the leaderboard. Its clock runs on our server, so it keeps going
+      if you switch tabs. Prefer no clock? Turn the timer off at the top for the untimed board.
+    </p>
+  {:else if board === 'untimed'}
+    <p class="board-note">Today’s challenge can go on the untimed leaderboard.</p>
+  {:else if board === 'played'}
+    <p class="board-note">
+      You’ve played today’s challenge. Play it again if you like: only your first game goes on the
+      board.
+    </p>
+  {/if}
   <details class="how">
     <summary>How to play</summary>
     <ul>

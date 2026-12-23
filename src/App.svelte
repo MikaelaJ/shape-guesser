@@ -8,12 +8,14 @@
   import SummaryPanel from './components/SummaryPanel.svelte'
   import TopBar from './components/TopBar.svelte'
   import ZoomButtons from './components/ZoomButtons.svelte'
+  import { DailyClient } from './lib/dailyClient'
   import { ROUNDS } from './lib/game'
+  import { isDateKey } from './lib/leaderboard'
   import { music } from './lib/music'
   import { Announcer } from './state/announcer.svelte'
   import { Camera } from './state/camera.svelte'
-  import { Game } from './state/game.svelte'
-  import { StoredBoolean } from './state/settings.svelte'
+  import { Game, type Leaderboard } from './state/game.svelte'
+  import { StoredBoolean, readText, writeText } from './state/settings.svelte'
 
   // App wires the pieces together: settings, music, the camera, focus, and
   // which panel is showing. The game flow is in state/game.svelte.ts, the
@@ -49,12 +51,27 @@
     }
   }
 
+  // The leaderboard server: VITE_SERVER_URL when built (see .env.example),
+  // or the local one (`pnpm server:dev`) while developing. Without one,
+  // there's no leaderboard and the daily is played in the page only.
+  const serverUrl =
+    import.meta.env.VITE_SERVER_URL ?? (import.meta.env.DEV ? 'http://localhost:8787' : '')
+  const PLAYED_KEY = 'shape-guesser:daily-played'
+  const leaderboard: Leaderboard | null = serverUrl
+    ? {
+        connect: () => new DailyClient({ baseUrl: serverUrl }),
+        playedOn: () => readText(PLAYED_KEY, isDateKey),
+        markPlayed: (date) => writeText(PLAYED_KEY, date),
+      }
+    : null
+
   const announcer = new Announcer()
   const game = new Game({
     view,
     timerOn: () => timerOn.current,
     play,
     announce: announcer.say,
+    leaderboard,
   })
 
   function start(daily: boolean) {
@@ -115,7 +132,16 @@
   </p>
 
   {#if game.phase === 'intro'}
-    <IntroPanel onPlay={start} />
+    <IntroPanel
+      onPlay={start}
+      board={leaderboard
+        ? leaderboard.playedOn() === game.date
+          ? 'played'
+          : timerOn.current
+            ? 'timed'
+            : 'untimed'
+        : null}
+    />
   {/if}
 
   {#if game.phase === 'guessing' && game.current}
@@ -135,6 +161,8 @@
     <SummaryPanel
       results={game.results}
       daily={game.daily}
+      {game}
+      {serverUrl}
       reducedMotion={reducedMotion.current}
       onPlay={start}
       announce={announcer.say}

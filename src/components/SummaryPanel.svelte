@@ -1,5 +1,7 @@
 <script lang="ts">
+  import type { Game } from '../state/game.svelte'
   import { countUp } from '../state/countUp.svelte'
+  import DailyBoard from './DailyBoard.svelte'
   import { ROUNDS, scoreSquare, todayKey } from '../lib/game'
   import { formatKm, MAX_SCORE, placeName } from '../lib/geo'
   import { GAME_URL, points, type Result } from '../lib/result'
@@ -7,12 +9,17 @@
   let {
     results,
     daily,
+    game,
+    serverUrl,
     reducedMotion,
     onPlay,
     announce,
   }: {
     results: Result[]
     daily: boolean
+    game: Game
+    // The leaderboard server, or '' without one
+    serverUrl: string
     reducedMotion: boolean
     onPlay: (daily: boolean) => void
     announce: (message: string) => void
@@ -65,6 +72,9 @@
       </li>
     {/each}
   </ol>
+  {#if daily && serverUrl}
+    <DailyBoard {game} {serverUrl} {announce} />
+  {/if}
   <div class="actions">
     <button type="button" class="primary" onclick={share}>Copy result</button>
     <button type="button" onclick={() => onPlay(false)}>Play random shapes</button>

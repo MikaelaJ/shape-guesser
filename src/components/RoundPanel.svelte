@@ -45,7 +45,12 @@
   {/if}
 </section>
 <div class="guess-bar">
-  <button type="button" class="primary" disabled={!game.pin} onclick={() => game.guess()}>
-    {game.pin ? 'Guess' : 'Drop a pin on the globe'}
+  <button
+    type="button"
+    class="primary"
+    disabled={!game.pin || game.checking}
+    onclick={() => game.guess()}
+  >
+    {game.checking ? 'Checking…' : game.pin ? 'Guess' : 'Drop a pin on the globe'}
   </button>
 </div>

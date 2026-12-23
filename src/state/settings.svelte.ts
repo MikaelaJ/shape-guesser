@@ -36,3 +36,22 @@ function read(key: string, initial: boolean) {
   }
   return initial
 }
+
+// A text value remembered in localStorage, or null. Like the settings,
+// it's untrusted: `valid` decides what counts, anything else is null.
+export function readText(key: string, valid: (value: string) => boolean): string | null {
+  try {
+    const stored = localStorage.getItem(key)
+    return stored !== null && valid(stored) ? stored : null
+  } catch {
+    return null
+  }
+}
+
+export function writeText(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Storage blocked - it just isn't remembered
+  }
+}
