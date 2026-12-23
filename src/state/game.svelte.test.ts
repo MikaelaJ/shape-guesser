@@ -7,10 +7,13 @@
 
 import { flushSync } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { SubmitOutcome } from '../lib/dailyClient'
 import { ROUNDS, ROUND_SECONDS } from '../lib/game'
+import type { Move, MoveAnswer } from '../lib/leaderboard'
+import type { RoundResult } from '../lib/protocol'
 import { MAX_SCORE, placeName } from '../lib/geo'
 import { MAX_DIST, MIN_DIST, type View } from '../lib/view'
-import { Game } from './game.svelte'
+import { Game, SERVER_WAIT_MS, type Leaderboard, type RankedServer } from './game.svelte'
 
 // On this date the daily challenge starts with Burkina Faso (pinned in
 // lib/game.test.ts), so a pin in Ouagadougou is inside round 1
@@ -23,7 +26,10 @@ let cleanups: (() => void)[] = []
 const page = { hidden: false }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance', 'Date'], now: DAY })
+  vi.useFakeTimers({
+    toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'performance', 'Date'],
+    now: DAY,
+  })
   page.hidden = false
   vi.stubGlobal('document', page)
 })
@@ -35,7 +41,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function setup({ timer = true } = {}) {
+function setup({ timer = true, leaderboard = null as Leaderboard | null } = {}) {
   const view: View = {
     lat: 20,
     lon: 10,
@@ -56,6 +62,7 @@ function setup({ timer = true } = {}) {
         timerOn: () => settings.timer,
         play,
         announce: (message) => announced.push(message),
+        leaderboard,
       })
     }),
   )
@@ -277,5 +284,227 @@ describe('a whole game', () => {
     expect(game.results).toHaveLength(ROUNDS)
     expect(last()).toBe(`Game over. You scored ${game.total} out of ${ROUNDS * MAX_SCORE} points.`)
     expect(view.spin).toBe(true)
+  })
+})
+
+// A fake leaderboard server. It scores every guess 1234 points in 7
+// seconds, so a test can tell the server's score from the page's own.
+// `answer` decides how it answers: normally, not at all, or as if offline.
+function fakeLeaderboard({ playedOn = null as string | null } = {}) {
+  const moves: Move[] = []
+  const state = {
+    playedOn,
+    answer: 'normally' as 'normally' | 'never' | 'offline',
+    result: { guess: OUAGADOUGOU, km: 0, seconds: 7, score: 1234 } as RoundResult,
+  }
+  const reply = <T>(value: T): Promise<T | null> =>
+    state.answer === 'never'
+      ? new Promise(() => {})
+      : Promise.resolve(state.answer === 'offline' ? null : value)
+  const server = {
+    start: vi.fn(async () => state.answer !== 'offline'),
+    move: vi.fn((move: Move) => {
+      moves.push(move)
+      const answer: MoveAnswer =
+        move.type === 'guess'
+          ? { type: 'result', round: move.round, result: state.result }
+          : move.type === 'clue'
+            ? { type: 'clock', elapsed: move.upTo }
+            : { type: 'round', round: move.round }
+      return reply(answer)
+    }),
+    submit: vi.fn(async (): Promise<SubmitOutcome> => ({
+      ok: true,
+      answer: { rank: 1, board: { date: '2026-01-01', timed: true, top: [], count: 1 } },
+    })),
+    abandon: vi.fn(),
+  } satisfies RankedServer
+  const leaderboard: Leaderboard = {
+    connect: vi.fn(() => server),
+    playedOn: () => state.playedOn,
+    markPlayed: (date) => {
+      state.playedOn = date
+    },
+  }
+  return { leaderboard, server, moves, state }
+}
+
+// Lets the fake server's promises resolve, then runs pending effects
+async function settle() {
+  await vi.advanceTimersByTimeAsync(0)
+  flushSync()
+}
+
+describe('playing the daily for the board', () => {
+  it('starts the game on the server, timed as the page is, and remembers the day', () => {
+    const { leaderboard, server, state } = fakeLeaderboard()
+    const { game, startDaily } = setup({ leaderboard })
+    startDaily()
+    expect(server.start).toHaveBeenCalledWith('2026-01-01', true)
+    expect(game.boardStatus).toBe('ranked')
+    expect(state.playedOn).toBe('2026-01-01')
+  })
+
+  it('shows the server’s score, not its own', async () => {
+    const { leaderboard } = fakeLeaderboard()
+    const { game, startDaily, last } = setup({ leaderboard })
+    startDaily()
+    game.guess(OUAGADOUGOU)
+    expect(game.checking).toBe(true)
+    expect(game.phase).toBe('guessing')
+    await settle()
+    expect(game.checking).toBe(false)
+    expect(game.phase).toBe('reveal')
+    expect(game.lastResult).toMatchObject({ score: 1234, seconds: 7, km: 0 })
+    expect(last()).toMatch(/1234 points/)
+  })
+
+  it('ignores pins, clues and guesses while waiting for the server', async () => {
+    const { leaderboard, moves } = fakeLeaderboard()
+    const { game, startDaily } = setup({ leaderboard })
+    startDaily()
+    game.guess(OUAGADOUGOU)
+    game.placePin(FAR_AWAY)
+    game.takeClue()
+    game.guess(FAR_AWAY)
+    await settle()
+    expect(moves).toEqual([{ type: 'guess', round: 0, pin: OUAGADOUGOU }])
+    expect(game.results).toHaveLength(1)
+  })
+
+  it('sends clues and the next round, naming the round', async () => {
+    const { leaderboard, moves } = fakeLeaderboard()
+    const { game, startDaily } = setup({ leaderboard })
+    startDaily()
+    game.takeClue()
+    game.guess(OUAGADOUGOU)
+    await settle()
+    game.next()
+    expect(moves).toEqual([
+      { type: 'clue', round: 0, upTo: 15 },
+      { type: 'guess', round: 0, pin: OUAGADOUGOU },
+      { type: 'next', round: 1 },
+    ])
+  })
+
+  it('tells the server when the time ran out without a pin', () => {
+    const { leaderboard, moves } = fakeLeaderboard()
+    const { startDaily, wait } = setup({ leaderboard })
+    startDaily()
+    wait(ROUND_SECONDS + 1)
+    expect(moves).toEqual([{ type: 'guess', round: 0, pin: null }])
+  })
+
+  it('shows time’s up when the server’s clock ran out before the guess arrived', async () => {
+    const { leaderboard, state } = fakeLeaderboard()
+    const { game, startDaily } = setup({ leaderboard })
+    startDaily()
+    state.result = { guess: null, km: null, seconds: ROUND_SECONDS, score: 0 }
+    game.guess(OUAGADOUGOU)
+    await settle()
+    expect(game.lastResult).toMatchObject({ guess: null, score: 0 })
+  })
+
+  it('keeps counting in a hidden tab on the timed daily, as the server does', () => {
+    const { leaderboard } = fakeLeaderboard()
+    const { game, startDaily, wait } = setup({ leaderboard })
+    startDaily()
+    page.hidden = true
+    wait(20)
+    expect(game.elapsed).toBeCloseTo(20, 0)
+  })
+
+  it('submits the score at the end', async () => {
+    const { leaderboard, server } = fakeLeaderboard()
+    const { game, startDaily } = setup({ leaderboard })
+    startDaily()
+    for (let round = 0; round < ROUNDS; round++) {
+      game.guess(FAR_AWAY)
+      await settle()
+      game.next()
+    }
+    expect((await game.submit('Ada')).ok).toBe(true)
+    expect(server.submit).toHaveBeenCalledWith('Ada')
+    expect(game.boardStatus).toBe('submitted')
+    expect((await game.submit('Ada')).ok).toBe(false)
+  })
+})
+
+describe('when the daily can’t go on the board', () => {
+  it('doesn’t count a second daily on the same day', () => {
+    const { leaderboard } = fakeLeaderboard({ playedOn: '2026-01-01' })
+    const { game, startDaily } = setup({ leaderboard })
+    startDaily()
+    expect(game.boardStatus).toBe('already-played')
+    expect(leaderboard.connect).not.toHaveBeenCalled()
+  })
+
+  it('never uses the server for random shapes', () => {
+    const { leaderboard } = fakeLeaderboard()
+    const { game } = setup({ leaderboard })
+    game.start(false)
+    expect(game.boardStatus).toBe('none')
+    expect(leaderboard.connect).not.toHaveBeenCalled()
+  })
+
+  it('plays on with its own score when the server is lost', async () => {
+    const { leaderboard, server, state } = fakeLeaderboard()
+    const { game, startDaily, last } = setup({ leaderboard })
+    startDaily()
+    state.answer = 'offline'
+    game.guess(OUAGADOUGOU)
+    await settle()
+    expect(game.boardStatus).toBe('offline')
+    expect(game.lastResult?.score).toBe(5000)
+    expect(server.abandon).toHaveBeenCalled()
+    expect(last()).toMatch(/Spot on/)
+  })
+
+  it('stops waiting for a server that doesn’t answer', async () => {
+    const { leaderboard, state } = fakeLeaderboard()
+    const { game, startDaily } = setup({ leaderboard })
+    startDaily()
+    state.answer = 'never'
+    game.guess(OUAGADOUGOU)
+    await vi.advanceTimersByTimeAsync(SERVER_WAIT_MS)
+    flushSync()
+    expect(game.phase).toBe('reveal')
+    expect(game.boardStatus).toBe('offline')
+    expect(game.lastResult?.score).toBe(5000)
+  })
+
+  it('drops off the board when the server can’t start the game', async () => {
+    const { leaderboard, state } = fakeLeaderboard()
+    state.answer = 'offline'
+    const { game, startDaily } = setup({ leaderboard })
+    startDaily()
+    await settle()
+    expect(game.boardStatus).toBe('offline')
+  })
+
+  it('drops off the board when the timer is changed, and pauses again in a hidden tab', () => {
+    const { leaderboard } = fakeLeaderboard()
+    const { game, startDaily, settings, wait, last } = setup({ leaderboard })
+    startDaily()
+    settings.timer = false
+    flushSync()
+    expect(game.boardStatus).toBe('timer-changed')
+    expect(last()).toMatch(/won’t go on today’s board/)
+    settings.timer = true
+    flushSync()
+    page.hidden = true
+    wait(20)
+    expect(game.elapsed).toBe(0)
+  })
+
+  it('ignores an answer that arrives after a new game has started', async () => {
+    const { leaderboard } = fakeLeaderboard()
+    const { game, startDaily } = setup({ leaderboard })
+    startDaily()
+    game.guess(OUAGADOUGOU)
+    game.start(false)
+    await settle()
+    expect(game.results).toEqual([])
+    expect(game.phase).toBe('guessing')
   })
 })

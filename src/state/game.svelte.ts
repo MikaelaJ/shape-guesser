@@ -5,6 +5,11 @@
 //
 // Create it while a component is being set up (it starts an $effect for
 // the round's clock), like Svelte's own reactive classes.
+//
+// The daily can also be played for the leaderboard. Then each move goes
+// to the server too, which keeps the clock and decides the score, and the
+// page shows the server's result. If the server is lost, the game goes on
+// in the page with its own scores; it just can't go on the board.
 
 import { cluesFor } from '../lib/facts'
 import { CLUE_TIMES, ROUNDS, ROUND_SECONDS, pickPlaces, scoreRound, todayKey } from '../lib/game'
@@ -20,11 +25,39 @@ import {
   type LatLon,
   type Place,
 } from '../lib/geo'
+import type { DailyClient, SubmitOutcome } from '../lib/dailyClient'
+import type { Move, MoveAnswer } from '../lib/leaderboard'
 import type { Result } from '../lib/result'
 import { sounds } from '../lib/sound'
 import { MAX_DIST, MIN_DIST, clampLat, type View } from '../lib/view'
 
 export type Phase = 'intro' | 'guessing' | 'reveal' | 'summary'
+
+// One game's connection to the leaderboard server (a DailyClient)
+export type RankedServer = Pick<DailyClient, 'start' | 'move' | 'submit' | 'abandon'>
+
+// The leaderboard, when the page has a server to use
+export type Leaderboard = {
+  // A fresh connection for one game
+  connect: () => RankedServer
+  // The date of the last daily this browser played for the board, so only
+  // the first game of the day counts: a replay already knows the places
+  playedOn: () => string | null
+  markPlayed: (date: string) => void
+}
+
+// Whether this game can go on today's board, and if not, why not
+export type BoardStatus =
+  | 'none' // random shapes, or no leaderboard
+  | 'ranked' // played through the server: can be submitted at the end
+  | 'submitted'
+  | 'already-played' // not the first daily today
+  | 'offline' // the server couldn't be reached
+  | 'timer-changed' // the timer was turned on or off during the game
+
+// How long a guess waits for the server before the page scores it itself
+// (and the game stops counting for the board)
+export const SERVER_WAIT_MS = 8000
 
 type Options = {
   // The camera, moved to frame each answer (see View in lib/view.ts)
@@ -33,6 +66,7 @@ type Options = {
   // Plays a sound effect, if sound is on
   play: (sound: () => void) => void
   announce: (message: string) => void
+  leaderboard?: Leaderboard | null
 }
 
 const roundPrompt = (n: number) =>
@@ -49,6 +83,14 @@ export class Game {
   round = $state(0)
   // Seconds into the round
   elapsed = $state(0)
+  // The date of this game's places (the daily's date)
+  date = $state(todayKey())
+  boardStatus = $state<BoardStatus>('none')
+  // Waiting for the server's score for a guess
+  checking = $state(false)
+  // Whether the timer was on when the game started: which board (timed or
+  // untimed) it belongs to, and whether the server's clock runs
+  boardTimed = $state(true)
 
   total = $derived(this.results.reduce((sum, r) => sum + r.score, 0))
   current = $derived(this.rounds[this.round] as Place | undefined)
@@ -69,33 +111,63 @@ export class Game {
   #timerOn: () => boolean
   #play: (sound: () => void) => void
   #announce: (message: string) => void
+  #leaderboard: Leaderboard | null
+  #server: RankedServer | null = null
+  // Counts games, so an answer that arrives after a new game has started
+  // is ignored
+  #gameNumber = 0
 
-  constructor({ view, timerOn, play, announce }: Options) {
+  // On the timed daily for the board, the server keeps the clock and it
+  // can't see the tab, so the page's clock follows it (see AGENTS.md §8)
+  serverClock = $derived(this.boardStatus === 'ranked' && this.boardTimed)
+
+  constructor({ view, timerOn, play, announce, leaderboard = null }: Options) {
     this.#view = view
     this.#timerOn = timerOn
     this.#play = play
     this.#announce = announce
+    this.#leaderboard = leaderboard
 
     // The timer ticks only while guessing with the timer on, and not while
     // the tab is hidden. A long gap between ticks (a sleeping laptop)
     // counts as a quarter of a second, so nobody loses a round to it.
+    // Following the server's clock, it counts real time, hidden or not.
     $effect(() => {
-      if (this.phase !== 'guessing' || !this.#timerOn()) return
+      if (this.phase !== 'guessing' || !this.#timerOn() || this.checking) return
       void this.round // a fresh interval for every round
-      let last = performance.now()
+      const serverClock = this.serverClock
+      const clock = () => (serverClock ? Date.now() : performance.now())
+      let last = clock()
       const timer = setInterval(() => {
-        const now = performance.now()
-        const delta = Math.min(now - last, 250) / 1000
+        const now = clock()
+        const delta = (serverClock ? now - last : Math.min(now - last, 250)) / 1000
         last = now
-        if (!document.hidden) this.#advanceClock(this.elapsed + delta)
+        if (serverClock || !document.hidden) this.#advanceClock(this.elapsed + delta)
       }, 100)
       return () => clearInterval(timer)
+    })
+
+    // The server fixed timed or untimed when the game started. Turning the
+    // timer on or off still works (WCAG 2.2.1), but then the page's clock
+    // and the server's disagree, so the game stops counting for the board.
+    $effect(() => {
+      const timer = this.#timerOn()
+      if (this.boardStatus === 'ranked' && this.phase !== 'summary' && timer !== this.boardTimed)
+        this.#unrank('timer-changed')
     })
   }
 
   start(daily: boolean) {
+    this.#server?.abandon()
+    this.#server = null
+    this.#gameNumber += 1
+    this.checking = false
+    this.boardStatus = 'none'
+    this.date = todayKey()
+    this.boardTimed = this.#timerOn()
+    if (daily && this.#leaderboard) this.#connect(this.#leaderboard)
     this.daily = daily
-    this.rounds = pickPlaces(daily ? todayKey() : null)
+    this.rounds = pickPlaces(daily ? this.date : null)
     this.round = 0
     this.results = []
     this.pin = null
@@ -110,7 +182,7 @@ export class Game {
   // then, but Game shouldn't rely on that: a second guess in the reveal
   // would add another result for the same round.
   placePin(point: LatLon) {
-    if (this.phase !== 'guessing') return
+    if (this.phase !== 'guessing' || this.checking) return
     this.pin = point
     this.#play(sounds.pin)
     this.#announce(
@@ -119,11 +191,49 @@ export class Game {
   }
 
   guess(point: LatLon | null = this.pin) {
-    if (this.phase !== 'guessing' || !point || !this.current) return
+    if (this.phase !== 'guessing' || !point || !this.current || this.checking) return
     const place = this.current
     const seconds = this.elapsed
     const { km, nearest, score } = scoreRound(place, point, seconds)
+    const ours = { country: place, guess: point, nearest, km, seconds, score }
     this.pin = point
+    if (!this.#server) {
+      this.#showResult(ours)
+      return
+    }
+
+    // For the board, the server's score is the one that counts. The clock
+    // stops while waiting, which is usually a fraction of a second.
+    this.checking = true
+    const game = this.#gameNumber
+    const round = this.round
+    void this.#send({ type: 'guess', round, pin: point }).then((answer) => {
+      if (game !== this.#gameNumber) return
+      this.checking = false
+      const theirs = answer?.type === 'result' ? answer.result : null
+      // Its clock says the time ran out before the guess arrived
+      if (theirs && theirs.km === null) this.#showTimeUp(place)
+      else if (theirs)
+        this.#showResult({
+          ...ours,
+          seconds: theirs.seconds,
+          score: theirs.score,
+          km: theirs.km ?? km,
+        })
+      // Lost the server: our own score, and no board
+      else this.#showResult(ours)
+    })
+  }
+
+  async submit(name: string): Promise<SubmitOutcome> {
+    if (this.boardStatus !== 'ranked' || !this.#server) return { ok: false, error: 'cannot-submit' }
+    const outcome = await this.#server.submit(name)
+    if (outcome.ok) this.boardStatus = 'submitted'
+    return outcome
+  }
+
+  #showResult({ country: place, guess: point, nearest, km, seconds, score }: Result) {
+    if (!point || !nearest || km === null) return
     this.results = [...this.results, { country: place, guess: point, nearest, km, seconds, score }]
     this.phase = 'reveal'
 
@@ -148,8 +258,12 @@ export class Game {
   }
 
   takeClue() {
+    if (this.phase !== 'guessing' || this.checking) return
     const nextAt = CLUE_TIMES.find((at) => at > this.elapsed)
-    if (nextAt !== undefined) this.#advanceClock(nextAt)
+    if (nextAt === undefined) return
+    const round = this.round
+    this.#advanceClock(nextAt)
+    void this.#send({ type: 'clue', round, upTo: nextAt })
   }
 
   next() {
@@ -165,6 +279,7 @@ export class Game {
     this.pin = null
     this.elapsed = 0
     this.phase = 'guessing'
+    void this.#send({ type: 'next', round: this.round })
     this.#announce(roundPrompt(this.round + 1))
   }
 
@@ -175,7 +290,11 @@ export class Game {
       this.guess(this.pin)
       return
     }
-    const place = this.current
+    void this.#send({ type: 'guess', round: this.round, pin: null })
+    this.#showTimeUp(this.current)
+  }
+
+  #showTimeUp(place: Place) {
     this.results = [
       ...this.results,
       { country: place, guess: null, nearest: null, km: null, seconds: ROUND_SECONDS, score: 0 },
@@ -207,5 +326,49 @@ export class Game {
     const warnAt = ROUND_SECONDS - 10
     if (from < warnAt && now >= warnAt) this.#announce('10 seconds left.')
     if (now >= ROUND_SECONDS) this.#timeUp()
+  }
+
+  // Starts this daily on the server, unless this browser already played
+  // today's for the board
+  #connect(leaderboard: Leaderboard) {
+    if (leaderboard.playedOn() === this.date) {
+      this.boardStatus = 'already-played'
+      return
+    }
+    leaderboard.markPlayed(this.date)
+    const server = leaderboard.connect()
+    this.#server = server
+    this.boardStatus = 'ranked'
+    const game = this.#gameNumber
+    void server.start(this.date, this.boardTimed).then((ok) => {
+      if (!ok && game === this.#gameNumber) this.#unrank('offline')
+    })
+  }
+
+  // Sends a move to the server, if this game is played for the board.
+  // No answer in time, or an error, and the game stops counting.
+  async #send(move: Move): Promise<MoveAnswer | null> {
+    const server = this.#server
+    if (!server) return null
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    const answer = await Promise.race([
+      server.move(move),
+      new Promise<null>((resolve) => (timeout = setTimeout(() => resolve(null), SERVER_WAIT_MS))),
+    ])
+    clearTimeout(timeout)
+    if (!answer && server === this.#server) this.#unrank('offline')
+    return answer
+  }
+
+  #unrank(reason: 'offline' | 'timer-changed') {
+    if (this.boardStatus !== 'ranked') return
+    this.#server?.abandon()
+    this.#server = null
+    this.boardStatus = reason
+    this.#announce(
+      reason === 'offline'
+        ? 'Lost the connection to the leaderboard. Play on: this game just won’t go on the board.'
+        : 'The timer was changed, so this game won’t go on today’s board.',
+    )
   }
 }
