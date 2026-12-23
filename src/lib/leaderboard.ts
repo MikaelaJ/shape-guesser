@@ -17,6 +17,10 @@ import { cleanName, type RoundResult } from './protocol'
 // How many names a board shows
 export const BOARD_SIZE = 20
 
+// Scores one internet connection can add to a day's board. More than one,
+// so a family or a classroom sharing a connection can all take part.
+export const MAX_SCORES_PER_CONNECTION = 5
+
 // Starts a daily game. `date` is the player's own date (todayKey), so
 // the daily changes at their midnight, not the server's.
 export type StartRequest = { date: string; timed: boolean; version: number }
@@ -33,6 +37,10 @@ export type Move =
 
 export type SubmitRequest = { name: string }
 
+// The game's id is also its key: only the page that started the game
+// has it, so only that page can play it and submit its score
+export type StartAnswer = { id: string }
+
 export type BoardEntry = { rank: number; name: string; score: number }
 
 export type Board = {
@@ -43,12 +51,23 @@ export type Board = {
   count: number
 }
 
+// Your place on the board, and the board itself
+export type SubmitAnswer = { rank: number; board: Board }
+
 export type MoveAnswer =
   | { type: 'clock'; elapsed: number }
   | { type: 'result'; round: number; result: RoundResult }
   | { type: 'round'; round: number }
 
-const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+// A real date written YYYY-MM-DD, like todayKey makes. Rejects dates that
+// don't exist, like 2026-02-30, which Date would quietly move to March.
+export function isDateKey(date: string) {
+  if (!DATE.test(date)) return false
+  const time = Date.parse(date)
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === date
+}
 
 // Whether `date` (YYYY-MM-DD) is today somewhere on Earth at `now`.
 // Time zones run from UTC−12 to UTC+14, so a date is open for about 50
@@ -56,15 +75,21 @@ const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 // furthest west. Anything else is refused, so nobody plays tomorrow's
 // daily early or adds to a board that has closed.
 export function isPlayableDate(date: string, now: number) {
-  const match = DATE.exec(date)
-  if (!match) return false
-  const [, y, m, d] = match.map(Number)
-  const start = Date.UTC(y, m - 1, d)
-  // Rejects dates that don't exist, like 2026-02-30
-  if (new Date(start).toISOString().slice(0, 10) !== date) return false
+  if (!isDateKey(date)) return false
+  const start = Date.parse(date)
   const HOUR = 60 * 60 * 1000
   return now >= start - 14 * HOUR && now < start + 24 * HOUR + 12 * HOUR
 }
+
+// The last date whose board has closed everywhere (see isPlayableDate):
+// it and every date before it take no more scores
+export function lastClosedDate(now: number) {
+  return new Date(now - 36 * 60 * 60 * 1000).toISOString().slice(0, 10)
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+export const isGameId = (id: string) => UUID.test(id)
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)

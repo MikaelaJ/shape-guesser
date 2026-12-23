@@ -23,13 +23,17 @@ and who explains decisions.
 - Served from `mikaelajohansson.com/outlinr/`, so Vite `base` is `/outlinr/`.
   `redirect/` forwards the old `/shape-guesser/` address. Don't remove it.
 - Deploy: GitHub Actions on push to `main`: lint, test, build, upload `dist/` over SFTP.
-- Multiplayer server: a Cloudflare Worker with one Durable Object per room
-  (`server/cloudflare/`, `wrangler.jsonc`). Not deployed by CI.
+- Server: a Cloudflare Worker (`server/cloudflare/`, `wrangler.jsonc`) with
+  the daily leaderboard on D1 (tables in `migrations/`), and live rooms
+  with one Durable Object per room (built, not connected yet). Not
+  deployed by CI. Never edit a migration that has been applied remotely;
+  add a new one.
 - Node 24 (`.nvmrc`), same as CI.
 - Commands: `pnpm dev`, `pnpm build` (runs `pnpm check` first), `pnpm check`,
   `pnpm lint`, `pnpm format`, `pnpm test`,
   `pnpm data:population`, `pnpm data:lakes`,
-  `pnpm server:dev` (the multiplayer room server, locally on port 8787).
+  `pnpm server:dev` (the server, locally on port 8787),
+  `pnpm server:migrate` (applies `migrations/` to the local database).
 - Run `pnpm lint`, `pnpm test` and `pnpm build` before saying a change is done.
 
 ## 1. Svelte 5 only
@@ -121,6 +125,10 @@ Accessibility is a core part of this game. Every UI change must keep:
 - `prefers-reduced-motion`: no idle spin, no camera easing, arcs and numbers
   appear at their final state.
 - The timer can be turned off (WCAG 2.2.1) and pauses when the tab is hidden.
+  One agreed exception: the timed daily for the leaderboard runs on the
+  server's clock, which can't see the tab, so it keeps running. The page
+  must say so before the game starts, and the untimed board stays open
+  to anyone who needs no time pressure.
 - Music never starts on page load, has its own toggle (WCAG 1.4.2), and is
   downloaded only when it first plays. Sound effects only follow a user action.
 - Zoom buttons with accessible names, disabled at the limits.

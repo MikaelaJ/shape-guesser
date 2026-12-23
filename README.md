@@ -64,7 +64,12 @@ The files in `src/lib/` are plain TypeScript with no Svelte in them, so the game
 | `src/components/Silhouette.svelte` | The country outline, on an azimuthal equal-area projection centred on it |
 | `src/components/IntroPanel.svelte`, `RoundPanel.svelte`, `RevealPanel.svelte`, `SummaryPanel.svelte` | The start screen, the round in progress, the result after each round, and the score at the end |
 | `src/state/settings.svelte.ts` | Settings remembered in localStorage, read defensively |
-| `src/lib/*.test.ts` | Tests for the files above |
+| `src/lib/leaderboard.ts` | The daily leaderboard's requests and answers, shared by the page and the server, and which dates are open |
+| `server/daily.ts` | The rules of a daily game played through the server: its clock and scoring, so a score on the board can be trusted |
+| `server/room.ts`, `src/lib/protocol.ts` | Live multiplayer rooms: the rules and the messages (built, not connected yet) |
+| `server/cloudflare/` | The Cloudflare Worker: routes, the D1 database, checks on every request, and a Durable Object per room |
+| `migrations/` | The database tables, as SQL |
+| `src/lib/*.test.ts`, `server/**/*.test.ts` | Tests for the files above |
 | `scripts/fetch-lakes.mjs` | Fetches the big lakes from Natural Earth |
 | `scripts/fetch-population.mjs` | Fetches the latest population of every country and state from Wikidata |
 
@@ -117,6 +122,32 @@ pnpm dev
 ```
 
 Then open http://localhost:5173/outlinr/. `pnpm test` runs the tests, `pnpm check` type-checks the Svelte files, and `pnpm build` type-checks everything and makes a static build in `dist/`.
+
+## The server
+
+The daily leaderboard runs on a Cloudflare Worker with a D1 (SQLite) database. Locally it needs no Cloudflare account:
+
+```sh
+cp .dev.vars.example .dev.vars   # then put a long random string in it
+pnpm server:migrate              # creates the tables in a local database
+pnpm server:dev                  # http://localhost:8787
+```
+
+To deploy it (once, then only the last step for updates):
+
+```sh
+pnpm exec wrangler login                           # in the browser
+pnpm exec wrangler d1 create outlinr               # put the database_id in wrangler.jsonc
+pnpm exec wrangler d1 migrations apply outlinr --remote
+pnpm exec wrangler secret put IP_SALT              # paste a long random string
+pnpm exec wrangler deploy
+```
+
+To remove a name from a board (e.g. something offensive):
+
+```sh
+pnpm exec wrangler d1 execute outlinr --remote --command "DELETE FROM scores WHERE name = 'the name'"
+```
 
 ## Credits
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { isPlayableDate, parseMove, parseStart, parseSubmit } from './leaderboard'
+import {
+  isGameId,
+  isPlayableDate,
+  lastClosedDate,
+  parseMove,
+  parseStart,
+  parseSubmit,
+} from './leaderboard'
 
 const HOUR = 60 * 60 * 1000
 
@@ -19,6 +26,25 @@ describe('isPlayableDate', () => {
   it('refuses anything that isn’t a real date', () => {
     for (const bad of ['2026-02-30', '2026-6-15', '15/06/2026', '', '2026-06-15T00:00'])
       expect(isPlayableDate(bad, midnightUtc), bad).toBe(false)
+  })
+})
+
+describe('lastClosedDate', () => {
+  it('is the date whose board has just closed everywhere', () => {
+    const closes = Date.UTC(2026, 5, 15) + 36 * HOUR // 15 June ends at UTC−12
+    expect(lastClosedDate(closes - 1)).toBe('2026-06-14')
+    expect(lastClosedDate(closes)).toBe('2026-06-15')
+    // Agrees with isPlayableDate on both sides of the moment
+    expect(isPlayableDate('2026-06-15', closes - 1)).toBe(true)
+    expect(isPlayableDate('2026-06-15', closes)).toBe(false)
+  })
+})
+
+describe('isGameId', () => {
+  it('takes a UUID and nothing else', () => {
+    expect(isGameId(crypto.randomUUID())).toBe(true)
+    for (const bad of ['', 'abc', '../boards', crypto.randomUUID().toUpperCase()])
+      expect(isGameId(bad), bad).toBe(false)
   })
 })
 

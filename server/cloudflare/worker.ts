@@ -1,72 +1,59 @@
-// The Worker in front of the rooms. It checks every request, then hands
-// it to the right room's Durable Object:
+// The Worker in front of Outlinr's server. It checks every request, then
+// hands it on:
 //
-//   POST /rooms               → creates a room, answers { code }
-//   GET  /rooms/:code/socket  → WebSocket into that room
+//   /daily/…  → the daily leaderboard (daily-routes.ts, with D1)
 //
-// The game page is on another site (mikaelajohansson.com), so creating a
-// room is a cross-origin request and needs CORS headers. WebSockets have
-// no CORS: the Origin check is what keeps other sites out.
+// The live rooms (rooms.ts, with a Durable Object per room) are built but
+// not connected yet.
+//
+// The game page is on another site (mikaelajohansson.com), so every call
+// is a cross-origin request and needs CORS headers.
 
-import { isAllowedOrigin, isRoomCode, newRoomCode } from './guards'
+import { cleanUp, handleDaily } from './daily-routes'
+import { isAllowedOrigin } from './guards'
 
+// Wrangler needs the Durable Object class exported, even while no route
+// uses it, because wrangler.jsonc declares it
 export { RoomObject } from './room-object'
-
-const SOCKET_PATH = /^\/rooms\/([^/]+)\/socket$/
 
 export default {
   async fetch(request, env): Promise<Response> {
-    const url = new URL(request.url)
     const origin = request.headers.get('Origin')
-    if (!isAllowedOrigin(origin, env.ALLOWED_ORIGINS)) return text('Forbidden', 403)
+    if (!isAllowedOrigin(origin, env.ALLOWED_ORIGINS))
+      return new Response('Forbidden', { status: 403 })
+    const cors = corsHeaders(origin)
+    // The browser asks first before sending JSON to another site
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
 
-    // One limit per visitor's IP address, for everything that creates or
-    // opens something: stops anyone guessing room codes or creating rooms
-    // in bulk
+    const { pathname } = new URL(request.url)
     const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
-    const limited = async () => !(await env.ROOM_LIMITER.limit({ key: ip })).success
+    const response = pathname.startsWith('/daily/')
+      ? await handleDaily(request, env, ip)
+      : Response.json({ error: 'not-found' }, { status: 404 })
+    return withHeaders(response, cors)
+  },
 
-    if (url.pathname === '/rooms') {
-      const cors = corsHeaders(origin)
-      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
-      if (request.method !== 'POST') return text('Method not allowed', 405, cors)
-      if (await limited()) return text('Too many requests', 429, cors)
-
-      // A new code is almost always free; try a few in case it isn't
-      for (let attempt = 0; attempt < 5; attempt++) {
-        const code = newRoomCode()
-        const room = env.ROOMS.get(env.ROOMS.idFromName(code))
-        const created = await room.fetch('https://room/create', { method: 'POST' })
-        if (created.status === 201) return Response.json({ code }, { status: 201, headers: cors })
-      }
-      return text('Could not create a room', 503, cors)
-    }
-
-    const socket = SOCKET_PATH.exec(url.pathname)
-    if (socket) {
-      const code = socket[1]
-      if (!isRoomCode(code)) return text('Not found', 404)
-      if (request.headers.get('Upgrade') !== 'websocket') return text('Expected a WebSocket', 426)
-      if (await limited()) return text('Too many requests', 429)
-      const room = env.ROOMS.get(env.ROOMS.idFromName(code))
-      return room.fetch('https://room/socket', request)
-    }
-
-    return text('Not found', 404)
+  // The daily clean-up, at the time set in wrangler.jsonc
+  async scheduled(_controller, env) {
+    await cleanUp(env.DB, Date.now())
   },
 } satisfies ExportedHandler<Env>
 
-function corsHeaders(origin: string | null): HeadersInit {
+function corsHeaders(origin: string | null): Record<string, string> {
   // Only ever echoes an origin that already passed isAllowedOrigin
   return origin
     ? {
         'Access-Control-Allow-Origin': origin,
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age': '86400',
         Vary: 'Origin',
       }
     : {}
 }
 
-function text(body: string, status: number, headers?: HeadersInit) {
-  return new Response(body, { status, headers })
+function withHeaders(response: Response, headers: Record<string, string>) {
+  const copy = new Response(response.body, response)
+  for (const [name, value] of Object.entries(headers)) copy.headers.set(name, value)
+  return copy
 }

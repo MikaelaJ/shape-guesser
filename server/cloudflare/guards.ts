@@ -64,3 +64,29 @@ export class MessageLimit {
     return this.#count <= this.#max
   }
 }
+
+// An IP address is personal data, so the server never stores one. To count
+// scores per connection it keeps this instead: a SHA-256 hash of the
+// address mixed with the date and a secret salt. Without the salt there
+// are few enough IPv4 addresses to try every one; without the date, the
+// same connection could be followed from day to day. The hash is also
+// deleted once the day's board has closed.
+export async function hashIp(ip: string, date: string, salt: string) {
+  const data = new TextEncoder().encode(`${salt}\n${date}\n${ip}`)
+  const digest = await crypto.subtle.digest('SHA-256', data)
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+// Reads a small JSON body, or null if it's too big or isn't JSON. Every
+// request the game sends is well under a kilobyte.
+export async function readJson(request: Request, maxBytes = 1024): Promise<unknown> {
+  const length = Number(request.headers.get('Content-Length') ?? 0)
+  if (length > maxBytes) return null
+  const text = await request.text()
+  if (text.length > maxBytes) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}

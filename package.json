@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "check": "svelte-check --tsconfig ./tsconfig.app.json",
     "format": "prettier --write .",
-    "server:dev": "wrangler dev"
+    "server:dev": "wrangler dev",
+    "server:migrate": "wrangler d1 migrations apply outlinr --local"
   },
   "dependencies": {
     "d3-geo": "^3.1.1",
