@@ -1,0 +1,7 @@
+dist/
+pnpm-lock.yaml
+# Written by the data scripts (see AGENTS.md §10), not by hand
+src/data/
+# Hand-written prose; formatting would only reflow tables and lists
+*.md
+.wrangler/

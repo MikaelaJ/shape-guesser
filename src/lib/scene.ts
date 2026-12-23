@@ -6,8 +6,8 @@ import * as THREE from 'three'
 import { Line2 } from 'three/addons/lines/Line2.js'
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-import { arcPoints, countries, isState, lakes, stateBorders, toVector, type LatLon, type Place } from './geo'
-import { colors } from './view'
+import { countries, isState, lakes, stateBorders, type LatLon, type Place } from './geo'
+import { arcPoints, colors, toVector } from './view'
 
 // An equirectangular canvas (longitude across, latitude down), which is
 // exactly how three.js wraps a texture around a SphereGeometry
@@ -88,7 +88,9 @@ function linesGeometry(lines: Position[][]) {
 
 const outlines = (places: Place[]) =>
   places.flatMap((place) =>
-    place.geometry.type === 'Polygon' ? place.geometry.coordinates : place.geometry.coordinates.flat(),
+    place.geometry.type === 'Polygon'
+      ? place.geometry.coordinates
+      : place.geometry.coordinates.flat(),
   )
 
 // Every country outline, lake shore and US state line, as 3D lines. Lines

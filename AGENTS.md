@@ -14,14 +14,26 @@ and who explains decisions.
   svelte-check supports 7 without the experimental `--tsgo` setup.
 - 3D: plain three.js, no wrapper library. Fat lines via `three/examples/jsm/lines` (`Line2`).
 - Geo: d3-geo, topojson-client; data from world-atlas, us-atlas, `src/data/*.json`.
-- Package manager: pnpm. Lint: oxlint. Tests: Vitest.
+- Package manager: pnpm. Tests: Vitest.
+- Lint: oxlint for TypeScript; ESLint only for Svelte's own rules
+  (eslint-plugin-svelte, which also reads templates); Prettier for
+  formatting. `pnpm lint` runs all three, `pnpm format` fixes formatting.
+  If a rule is wrong for a line, disable it on that line with the reason,
+  never for a whole file.
 - Served from `mikaelajohansson.com/outlinr/`, so Vite `base` is `/outlinr/`.
   `redirect/` forwards the old `/shape-guesser/` address. Don't remove it.
 - Deploy: GitHub Actions on push to `main`: lint, test, build, upload `dist/` over SFTP.
+- Server: a Cloudflare Worker (`server/cloudflare/`, `wrangler.jsonc`) with
+  the daily leaderboard on D1 (tables in `migrations/`), and live rooms
+  with one Durable Object per room (built, not connected yet). Not
+  deployed by CI. Never edit a migration that has been applied remotely;
+  add a new one.
 - Node 24 (`.nvmrc`), same as CI.
 - Commands: `pnpm dev`, `pnpm build` (runs `pnpm check` first), `pnpm check`,
-  `pnpm lint`, `pnpm test`,
-  `pnpm data:population`, `pnpm data:lakes`.
+  `pnpm lint`, `pnpm format`, `pnpm test`,
+  `pnpm data:population`, `pnpm data:lakes`,
+  `pnpm server:dev` (the server, locally on port 8787),
+  `pnpm server:migrate` (applies `migrations/` to the local database).
 - Run `pnpm lint`, `pnpm test` and `pnpm build` before saying a change is done.
 
 ## 1. Svelte 5 only
@@ -32,7 +44,7 @@ Write runes-mode Svelte 5. Never use legacy syntax:
 - `let x` as reactive state → `let x = $state(…)`
 - `on:click` → `onclick`; `createEventDispatcher` → callback props
 - `<slot>` → snippets and `{@render …}`
-- Shared reactive state lives in `.svelte.ts` modules, not stores.
+- Shared reactive state lives in `.svelte.ts` modules in `src/state/`, not stores.
 
 <!-- Targets: deep proxies on big data, effects used for derived values -->
 - `$effect` is the right tool for keeping the three.js scene in sync with
@@ -45,10 +57,19 @@ Write runes-mode Svelte 5. Never use legacy syntax:
 
 ## 2. Keep the logic framework-free
 <!-- Targets: game logic leaking into components, untestable code -->
-`geo.ts`, `game.ts`, `view.ts`, `scene.ts`, `facts.ts`, `result.ts`,
-`sound.ts` and `music.ts` are plain TypeScript with no Svelte imports. Scoring, distances, picking, timing
-and seeded picks belong there, with tests. Components handle input, display
-and the scene.
+Everything in `src/lib/` (`geo.ts`, `game.ts`, `view.ts`, `scene.ts`,
+`facts.ts`, `result.ts`, `sound.ts`, `music.ts`, `protocol.ts`,
+`leaderboard.ts`, `dailyClient.ts`, `blocklist.ts`), `server/room.ts` and `server/daily.ts` is plain
+TypeScript with no Svelte imports. Scoring, distances, picking, timing
+and seeded picks belong there, with tests.
+Shared rune state lives in `src/state/*.svelte.ts`. Components in
+`src/components/` (and `src/App.svelte`) handle input, display and the scene.
+- `protocol.ts`, `leaderboard.ts`, `server/room.ts` and `server/daily.ts`
+  also have no platform code (no Cloudflare, no Colyseus), so the
+  multiplayer server can move between
+  hosts. Sockets, timers and storage belong in a thin adapter. The room's
+  state stays plain JSON, and time comes in as `now` and goes out as
+  `wakeAt`.
 
 ## 3. Security
 <!-- Targets: generic "consider security" instead of concrete findings -->
@@ -104,6 +125,10 @@ Accessibility is a core part of this game. Every UI change must keep:
 - `prefers-reduced-motion`: no idle spin, no camera easing, arcs and numbers
   appear at their final state.
 - The timer can be turned off (WCAG 2.2.1) and pauses when the tab is hidden.
+  One agreed exception: the timed daily for the leaderboard runs on the
+  server's clock, which can't see the tab, so it keeps running. The page
+  must say so before the game starts, and the untimed board stays open
+  to anyone who needs no time pressure.
 - Music never starts on page load, has its own toggle (WCAG 1.4.2), and is
   downloaded only when it first plays. Sound effects only follow a user action.
 - Zoom buttons with accessible names, disabled at the limits.

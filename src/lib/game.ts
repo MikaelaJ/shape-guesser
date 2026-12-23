@@ -1,4 +1,4 @@
-import { allPlaces, type Place } from './geo'
+import { allPlaces, distanceToPlace, scoreFor, scoreScaleFor, type LatLon, type Place } from './geo'
 
 export const ROUNDS = 5
 
@@ -6,10 +6,25 @@ export const ROUNDS = 5
 export const ROUND_SECONDS = 60
 export const CLUE_TIMES = [15, 30, 45]
 
+// When the server keeps the clock: a guess may arrive this long after the
+// time is up and still count, at full time. The player's page sends its
+// pin when its own clock runs out, and the message takes a moment to
+// arrive.
+export const GRACE_SECONDS = 2
+
 // The faster you guess, the more of the points you keep: all of them
 // straight away, half when the time runs out
 export const speedFactor = (seconds: number) =>
   1 - (0.5 * Math.min(seconds, ROUND_SECONDS)) / ROUND_SECONDS
+
+// One round's points: how close the guess was, kept in full or partly
+// depending on the time. The only place the formula lives, so single
+// player and the server always agree on a score.
+export function scoreRound(place: Place, guess: LatLon, seconds: number) {
+  const { km, nearest } = distanceToPlace(place, guess)
+  const score = Math.round(scoreFor(km, scoreScaleFor(place)) * speedFactor(seconds))
+  return { km, nearest, score }
+}
 
 // Small seeded random number generator (mulberry32), so the daily
 // challenge gives everyone the same five places without a backend.

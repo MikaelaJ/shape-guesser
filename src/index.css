@@ -414,6 +414,101 @@ button.primary:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+/* The daily leaderboard, inside the summary. With the board the summary
+   can be taller than the screen: it scrolls inside itself, and stays
+   clear of the header (5rem above and below while centred). */
+.summary {
+  max-height: calc(100% - 10rem);
+  overflow-y: auto;
+}
+.board-note {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.daily-board {
+  margin: 0 0 1.25rem;
+}
+.daily-board h3 {
+  font-size: 1.25rem;
+  margin-bottom: 0.75rem;
+  outline: none;
+}
+.daily-board form label {
+  display: block;
+  font-weight: 500;
+}
+.daily-board .help {
+  margin: 0.2rem 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.daily-board input {
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
+  min-height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.75rem;
+}
+.daily-board .place {
+  margin: 0 0 0.5rem;
+  color: var(--accent);
+  font-weight: 500;
+}
+.board {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.board li {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.board li.mine {
+  color: var(--accent);
+  font-weight: 500;
+}
+.board .rank {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.board .who {
+  overflow-wrap: anywhere;
+  /* A single very wide character can't push the points out of the row */
+  min-width: 0;
+  overflow: hidden;
+  /* A right-to-left name still starts at the column's left edge */
+  text-align: left;
+}
+.board .pts {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.daily-board .more {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.daily-board .error {
+  margin: 0.5rem 0 0;
+  color: var(--text);
+  border-left: 3px solid var(--accent);
+  padding-left: 0.6rem;
+}
+.daily-board .name-error {
+  margin: -0.25rem 0 0.75rem;
+}
+
 .zoom {
   position: absolute;
   z-index: 1;
@@ -463,6 +558,12 @@ button.primary:disabled {
   }
   .reveal h2 {
     font-size: 2rem;
+  }
+  /* Just below the header, whose buttons wrap to two lines here */
+  .summary {
+    top: 5rem;
+    translate: -50% 0;
+    max-height: calc(100% - 6rem);
   }
 }
 

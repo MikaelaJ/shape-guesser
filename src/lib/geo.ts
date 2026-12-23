@@ -1,6 +1,5 @@
 import { geoArea, geoCentroid, geoContains, geoDistance, geoInterpolate } from 'd3-geo'
 import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson'
-import { Vector3 } from 'three'
 import { feature, merge, mesh } from 'topojson-client'
 import type {
   GeometryCollection,
@@ -9,7 +8,7 @@ import type {
   Topology,
 } from 'topojson-specification'
 import usAtlas from 'us-atlas/states-10m.json'
-import lakeData from './data/lakes.json'
+import lakeData from '../data/lakes.json'
 import world from 'world-atlas/countries-50m.json'
 
 // The big lakes, drawn as water on top of the land: the country shapes
@@ -46,9 +45,7 @@ function redrawRussia(all: Place[]): Place[] {
   const russia = geometries.find((g) => g.properties.name === 'Russia')!
   const ukraine = geometries.find((g) => g.properties.name === 'Ukraine')!
   const pieceAt = (lon: number, lat: number) =>
-    russia.arcs.findIndex((arcs) =>
-      geoContains(asFeature({ type: 'Polygon', arcs }), [lon, lat]),
-    )
+    russia.arcs.findIndex((arcs) => geoContains(asFeature({ type: 'Polygon', arcs }), [lon, lat]))
   const crimea = pieceAt(34.1, 44.95) // Simferopol
   const kaliningrad = pieceAt(20.5, 54.7) // Kaliningrad city
 
@@ -124,7 +121,6 @@ const fullNames: Record<string, string> = {
   'United States of America': 'United States',
 }
 
-
 // US states from the US Census Bureau's boundaries (public domain), via the
 // us-atlas package. The ids are FIPS codes: the 50 states are 01-56, minus
 // 11, the District of Columbia; above 56 are overseas territories.
@@ -158,31 +154,13 @@ export const scoreScaleFor = (place: Place) => (isState(place) ? 500 : 2000)
 export type LatLon = { lat: number; lon: number }
 
 const EARTH_RADIUS_KM = 6371
-const toRad = Math.PI / 180
-
-// Latitude/longitude <-> a point on the globe. The axes match how three.js
-// wraps an equirectangular texture around a SphereGeometry: longitude 0 is
-// +X, the north pole is +Y.
-export function toVector({ lat, lon }: LatLon, radius = 1) {
-  const la = lat * toRad
-  const lo = lon * toRad
-  return new Vector3(
-    radius * Math.cos(la) * Math.cos(lo),
-    radius * Math.sin(la),
-    -radius * Math.cos(la) * Math.sin(lo),
-  )
-}
-
-export function toLatLon(v: Vector3): LatLon {
-  const n = v.clone().normalize()
-  return { lat: Math.asin(n.y) / toRad, lon: Math.atan2(-n.z, n.x) / toRad }
-}
-
 const asPosition = (p: LatLon): [number, number] => [p.lon, p.lat]
 
 function* outlinePoints(country: Place): Generator<Position> {
   const polygons =
-    country.geometry.type === 'Polygon' ? [country.geometry.coordinates] : country.geometry.coordinates
+    country.geometry.type === 'Polygon'
+      ? [country.geometry.coordinates]
+      : country.geometry.coordinates
   for (const polygon of polygons) for (const ring of polygon) yield* ring
 }
 
@@ -212,19 +190,6 @@ export const MAX_SCORE = 5000
 // 2000 km about 1800. States are smaller, so they use a smaller scale.
 export function scoreFor(km: number, scale = 2000) {
   return Math.round(MAX_SCORE * Math.exp(-km / scale))
-}
-
-// Points along the great circle between two places, lifted off the surface
-// into an arc. Longer distances arc higher.
-export function arcPoints(from: LatLon, to: LatLon, segments = 64) {
-  const interpolate = geoInterpolate(asPosition(from), asPosition(to))
-  const angle = geoDistance(asPosition(from), asPosition(to))
-  const height = 0.02 + 0.25 * Math.min(angle / Math.PI, 1)
-  return Array.from({ length: segments + 1 }, (_, i) => {
-    const t = i / segments
-    const [lon, lat] = interpolate(t)
-    return toVector({ lat, lon }, 1.003 + height * Math.sin(Math.PI * t))
-  })
 }
 
 export function geoCentre(place: Place): LatLon {

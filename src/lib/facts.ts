@@ -1,4 +1,4 @@
-import population from './data/population.json'
+import population from '../data/population.json'
 import { isState, placeName, type Place } from './geo'
 
 // Population comes from Wikidata (CC0), fetched by

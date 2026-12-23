@@ -26,7 +26,7 @@ Accessibility is a core part of how I work (I'm CPACC certified), so it's built 
 - **Screen reader announcements** for each round, the pin position and the result ("It was Togo. You were 1,397 km away. 2,487 points."). Counting-up numbers are hidden from screen readers, which get the final values instead of every step.
 - **Focus moves to where you act next:** the globe at the start of a round, "Next round" after a guess, the score at the end.
 - **Respects "reduce motion":** no idle spin, no camera easing, the arc and numbers appear at their final state.
-- **The timer can be turned off.** A time limit you can't switch off fails WCAG 2.2.1 (Timing Adjustable), and not everyone can find a place in 60 seconds. With the timer off clues only come when you ask, and cost the same as waiting would have, so the score stays comparable. The timer also pauses when the tab is hidden.
+- **The timer can be turned off.** A time limit you can't switch off fails WCAG 2.2.1 (Timing Adjustable), and not everyone can find a place in 60 seconds. With the timer off clues only come when you ask, and cost the same as waiting would have, so the score stays comparable. The timer also pauses when the tab is hidden, with one exception: the timed daily for the leaderboard runs on the server's clock, which can't see the tab. The start screen says so before you play, and with the timer off the daily goes on a separate untimed board, so nobody has to race a clock to take part.
 - **Clues are announced** to screen readers as they appear, along with a "10 seconds left" warning. C gives a clue from the keyboard.
 - **Music has its own on/off button**, separate from the sound effects (WCAG 1.4.2, Audio Control). It never starts on page load, only after you press Play or the Music button. It fades in and out, pauses when the tab is hidden, and is downloaded only once it first plays.
 - **Sound** is short synthesised tones that only play after you do something, with an on/off toggle that's remembered.
@@ -48,20 +48,28 @@ What it doesn't do: the game is about recognising a *visual* shape, so it isn't 
 
 ### How it fits together
 
-The `.ts` files are plain TypeScript with no Svelte in them, so the game's logic can be tested without a browser. The `.svelte` files handle input, display and the scene.
+The files in `src/lib/` are plain TypeScript with no Svelte in them, so the game's logic can be tested without a browser. `src/state/` holds the small shared pieces of Svelte state (`.svelte.ts`), and `src/components/` and `App.svelte` handle input, display and the scene.
 
 | File | What it does |
 | --- | --- |
-| `src/geo.ts` | Country and state data, lat/lon ↔ 3D conversion, distance to nearest border, scoring, arcs |
-| `src/game.ts` | Round timing, clue times and speed bonus, seeded random picks for the daily challenge (no backend needed), share squares |
-| `src/view.ts` | The camera model, and picking: which point on the globe is under the pointer |
-| `src/scene.ts` | The parts of the 3D scene as plain three.js: globe texture, highlight, border lines, fresnel atmosphere, arc |
-| `src/facts.ts` | Clues: population (from Wikidata) and a hand-written part of the world for every country and state |
-| `src/App.svelte` | Game flow, keyboard and pointer input, announcements, focus management |
-| `src/Globe.svelte` | The renderer and frame loop, and keeping the scene in sync with the game: pins, highlight, arc |
-| `src/Silhouette.svelte` | The country outline, on an azimuthal equal-area projection centred on it |
-| `src/RevealPanel.svelte`, `src/SummaryPanel.svelte` | The result after each round, and the score at the end |
-| `src/*.test.ts` | Tests for the files above |
+| `src/lib/geo.ts` | Country and state data, distance to nearest border, scoring. No three.js, so the multiplayer server can use it too |
+| `src/lib/game.ts` | Round timing, clue times and speed bonus, seeded random picks for the daily challenge (no backend needed), share squares |
+| `src/lib/view.ts` | Lat/lon ↔ 3D conversion, arcs, the camera model, and picking: which point on the globe is under the pointer |
+| `src/lib/scene.ts` | The parts of the 3D scene as plain three.js: globe texture, highlight, border lines, fresnel atmosphere, arc |
+| `src/lib/facts.ts` | Clues: population (from Wikidata) and a hand-written part of the world for every country and state |
+| `src/App.svelte` | Wires the pieces together: settings, music, the camera, focus, and which panel shows |
+| `src/state/game.svelte.ts` | The game flow: rounds, the clock, clues, guesses, results and what gets announced |
+| `src/components/globeControls.ts` | Keyboard and pointer input on the globe (spin, zoom, pinch, pins), as a Svelte attachment |
+| `src/components/Globe.svelte` | The renderer and frame loop, and keeping the scene in sync with the game: pins, highlight, arc |
+| `src/components/Silhouette.svelte` | The country outline, on an azimuthal equal-area projection centred on it |
+| `src/components/IntroPanel.svelte`, `RoundPanel.svelte`, `RevealPanel.svelte`, `SummaryPanel.svelte` | The start screen, the round in progress, the result after each round, and the score at the end |
+| `src/state/settings.svelte.ts` | Settings remembered in localStorage, read defensively |
+| `src/lib/leaderboard.ts` | The daily leaderboard's requests and answers, shared by the page and the server, and which dates are open |
+| `server/daily.ts` | The rules of a daily game played through the server: its clock and scoring, so a score on the board can be trusted |
+| `server/room.ts`, `src/lib/protocol.ts` | Live multiplayer rooms: the rules and the messages (built, not connected yet) |
+| `server/cloudflare/` | The Cloudflare Worker: routes, the D1 database, checks on every request, and a Durable Object per room |
+| `migrations/` | The database tables, as SQL |
+| `src/lib/*.test.ts`, `server/**/*.test.ts` | Tests for the files above |
 | `scripts/fetch-lakes.mjs` | Fetches the big lakes from Natural Earth |
 | `scripts/fetch-population.mjs` | Fetches the latest population of every country and state from Wikidata |
 
@@ -75,6 +83,7 @@ Some decisions worth explaining:
 - **One clock for both timer settings.** A clue isn't free: asking for it moves the round's clock forward to when it would have appeared. That's what keeps "take every clue straight away" from being the best strategy, and lets the timer-off mode share the same scoring.
 - **Population is fetched at build time, not in the browser.** A script asks Wikidata's query service for every population figure and keeps the newest per place; the result is committed. The game stays fast and keeps working if Wikidata is down, and `pnpm data:population` refreshes it. Places are matched by code, not name (ISO 3166-1 numeric for countries, [P299](https://www.wikidata.org/wiki/Property:P299); FIPS for states, [P5087](https://www.wikidata.org/wiki/Property:P5087)), so Sweden is 752, [Q34](https://www.wikidata.org/wiki/Q34). One exception is set by hand: ISO 528 belongs to the Kingdom of the Netherlands, but the map shape is the country in Europe ([Q55](https://www.wikidata.org/wiki/Q55)).
 - **The daily challenge** uses a seeded random number generator keyed on the date, so everyone gets the same five countries without a server.
+- **The daily leaderboard scores on the server.** A score worked out in the browser can be faked from the dev tools, so for the board each pin goes to a Cloudflare Worker as it's dropped; the server keeps the clock and uses the same scoring function as the page. You play first and choose afterwards whether to add a name. No accounts: the first daily of the day counts, and one connection can add at most 5 scores a day (counted with a salted hash, never the IP address itself). If the server can't be reached, the game carries on in the page; it just can't go on the board.
 - **Only countries over about 30 000 km² are asked,** so Belgium is the smallest. Smaller ones are still on the map.
 - **Countries and states are one pool of shapes.** The only differences are the score scale and the name: states are shown as "Georgia, USA", so Georgia the state can't be confused with Georgia the country. Another set, like Swedish counties, would just be added to the pool.
 - **State lines are drawn once:** topojson's `mesh` gives only the lines between neighbouring states, so shared borders aren't drawn twice and coastlines come from the country data.
@@ -85,7 +94,7 @@ Some decisions worth explaining:
 
 ## What I'd do next
 
-- A small backend for a daily leaderboard (a serverless function and a tiny database)
+- Live multiplayer rooms: the server side is built (`server/room.ts`, a Durable Object per room) but has no screens yet
 - Difficulty levels, e.g. continents first, small countries later
 - Load the map data separately to shrink the initial bundle (it's most of the 536 kB gzipped)
 
@@ -114,6 +123,32 @@ pnpm dev
 ```
 
 Then open http://localhost:5173/outlinr/. `pnpm test` runs the tests, `pnpm check` type-checks the Svelte files, and `pnpm build` type-checks everything and makes a static build in `dist/`.
+
+## The server
+
+The daily leaderboard runs on a Cloudflare Worker with a D1 (SQLite) database. Locally it needs no Cloudflare account:
+
+```sh
+cp .dev.vars.example .dev.vars   # then put a long random string in it
+pnpm server:migrate              # creates the tables in a local database
+pnpm server:dev                  # http://localhost:8787
+```
+
+To deploy it (once, then only the last step for updates):
+
+```sh
+pnpm exec wrangler login                           # in the browser
+pnpm exec wrangler d1 create outlinr               # put the database_id in wrangler.jsonc
+pnpm exec wrangler d1 migrations apply outlinr --remote
+pnpm exec wrangler secret put IP_SALT              # paste a long random string
+pnpm exec wrangler deploy
+```
+
+To remove a name from a board (e.g. something offensive):
+
+```sh
+pnpm exec wrangler d1 execute outlinr --remote --command "DELETE FROM scores WHERE name = 'the name'"
+```
 
 ## Credits
 

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { pickPlaces, ROUND_SECONDS, ROUNDS, scoreSquare, speedFactor, todayKey } from './game'
+import {
+  pickPlaces,
+  ROUND_SECONDS,
+  ROUNDS,
+  scoreRound,
+  scoreSquare,
+  speedFactor,
+  todayKey,
+} from './game'
 import { allPlaces, placeName } from './geo'
 
 describe('speedFactor', () => {
@@ -11,6 +19,30 @@ describe('speedFactor', () => {
 
   it("doesn't drop below half after the time is up", () => {
     expect(speedFactor(ROUND_SECONDS * 3)).toBe(0.5)
+  })
+})
+
+describe('scoreRound', () => {
+  // Round 1 of the daily challenge on this date is Burkina Faso (pinned below)
+  const burkinaFaso = pickPlaces('2026-01-01')[0]
+  const ouagadougou = { lat: 12.37, lon: -1.53 }
+
+  it('gives full points for a pin inside the place at once', () => {
+    expect(scoreRound(burkinaFaso, ouagadougou, 0)).toEqual({
+      km: 0,
+      nearest: ouagadougou,
+      score: 5000,
+    })
+  })
+
+  it('keeps less of the points the longer it took', () => {
+    expect(scoreRound(burkinaFaso, ouagadougou, ROUND_SECONDS / 2).score).toBe(3750)
+  })
+
+  it('gives fewer points further away', () => {
+    const { km, score } = scoreRound(burkinaFaso, { lat: 48.86, lon: 2.35 }, 0) // Paris
+    expect(km).toBeGreaterThan(3000)
+    expect(score).toBeLessThan(1000)
   })
 })
 

@@ -1,7 +1,8 @@
 // Shared settings for the globe: colours, the camera model and picking.
 // Plain TypeScript, so it can be tested without a browser.
+import { geoDistance, geoInterpolate } from 'd3-geo'
 import { PerspectiveCamera, Raycaster, Sphere, Vector2, Vector3 } from 'three'
-import { toLatLon, toVector, type LatLon } from './geo'
+import type { LatLon } from './geo'
 
 export const colors = {
   ocean: '#3b1c31',
@@ -12,11 +13,45 @@ export const colors = {
   glow: '#f0627a',
 }
 
+const toRad = Math.PI / 180
+
+// Latitude/longitude <-> a point on the globe. The axes match how three.js
+// wraps an equirectangular texture around a SphereGeometry: longitude 0 is
+// +X, the north pole is +Y.
+export function toVector({ lat, lon }: LatLon, radius = 1) {
+  const la = lat * toRad
+  const lo = lon * toRad
+  return new Vector3(
+    radius * Math.cos(la) * Math.cos(lo),
+    radius * Math.sin(la),
+    -radius * Math.cos(la) * Math.sin(lo),
+  )
+}
+
+export function toLatLon(v: Vector3): LatLon {
+  const n = v.clone().normalize()
+  return { lat: Math.asin(n.y) / toRad, lon: Math.atan2(-n.z, n.x) / toRad }
+}
+
+// Points along the great circle between two places, lifted off the surface
+// into an arc. Longer distances arc higher.
+export function arcPoints(from: LatLon, to: LatLon, segments = 64) {
+  const interpolate = geoInterpolate([from.lon, from.lat], [to.lon, to.lat])
+  const angle = geoDistance([from.lon, from.lat], [to.lon, to.lat])
+  const height = 0.02 + 0.25 * Math.min(angle / Math.PI, 1)
+  return Array.from({ length: segments + 1 }, (_, i) => {
+    const t = i / segments
+    const [lon, lat] = interpolate(t)
+    return toVector({ lat, lon }, 1.003 + height * Math.sin(Math.PI * t))
+  })
+}
+
 // The camera orbits the globe; the globe itself never rotates, so a point
 // clicked on its surface converts straight to latitude/longitude.
 // `lat/lon/dist` is where the camera is now, `target*` where it's heading.
-// It's a plain mutable object on purpose, not $state: it changes every
-// frame, and the globe reads it in its animation loop anyway.
+// It's mutable and mostly not reactive on purpose: it changes every frame,
+// and the globe reads it in its animation loop anyway. The game's camera
+// is a Camera (state/camera.svelte.ts), where only targetDist is $state.
 export type View = {
   lat: number
   lon: number
