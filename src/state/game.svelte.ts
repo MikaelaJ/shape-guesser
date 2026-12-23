@@ -7,19 +7,16 @@
 // the round's clock), like Svelte's own reactive classes.
 
 import { cluesFor } from '../lib/facts'
-import { CLUE_TIMES, ROUNDS, ROUND_SECONDS, pickPlaces, speedFactor, todayKey } from '../lib/game'
+import { CLUE_TIMES, ROUNDS, ROUND_SECONDS, pickPlaces, scoreRound, todayKey } from '../lib/game'
 import {
   MAX_SCORE,
   angleBetween,
-  distanceToPlace,
   formatKm,
   formatLatLon,
   geoCentre,
   isState,
   midpoint,
   placeName,
-  scoreFor,
-  scoreScaleFor,
   type LatLon,
   type Place,
 } from '../lib/geo'
@@ -125,8 +122,7 @@ export class Game {
     if (this.phase !== 'guessing' || !point || !this.current) return
     const place = this.current
     const seconds = this.elapsed
-    const { km, nearest } = distanceToPlace(place, point)
-    const score = Math.round(scoreFor(km, scoreScaleFor(place)) * speedFactor(seconds))
+    const { km, nearest, score } = scoreRound(place, point, seconds)
     this.pin = point
     this.results = [...this.results, { country: place, guess: point, nearest, km, seconds, score }]
     this.phase = 'reveal'

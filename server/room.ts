@@ -19,8 +19,7 @@
 // phone that locked) can come back on a new one with the player's secret
 // token, and take its seat again.
 
-import { CLUE_TIMES, ROUNDS, ROUND_SECONDS, pickPlaces, speedFactor } from '../src/lib/game'
-import { distanceToPlace, scoreFor, scoreScaleFor } from '../src/lib/geo'
+import { CLUE_TIMES, ROUNDS, ROUND_SECONDS, pickPlaces, scoreRound } from '../src/lib/game'
 import {
   MAX_PLAYERS,
   PROTOCOL_VERSION,
@@ -318,8 +317,7 @@ export function handle(previous: RoomState, event: RoomEvent, ctx: Context): Upd
         const place = pickPlaces(state.seed)[state.round]
         const guess = { lat: msg.lat, lon: msg.lon }
         const seconds = Math.min(elapsed(me.id), ROUND_SECONDS)
-        const { km } = distanceToPlace(place, guess)
-        const score = Math.round(scoreFor(km, scoreScaleFor(place)) * speedFactor(seconds))
+        const { km, score } = scoreRound(place, guess, seconds)
         const result = { guess, km, seconds, score }
         record(me.id, result)
         reply(from, { type: 'yourResult', round: state.round, result })
