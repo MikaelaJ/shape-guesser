@@ -45,6 +45,8 @@
     'no-letters': 'Use at least one letter or number.',
     link: 'Names can’t contain web addresses.',
     reserved: 'That name is reserved. Please choose another.',
+    // Doesn't repeat the word or say which one: that would help get round it
+    offensive: 'Please choose another name.',
   }
 
   const errors: Record<string, string> = {

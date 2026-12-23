@@ -59,7 +59,7 @@ Write runes-mode Svelte 5. Never use legacy syntax:
 <!-- Targets: game logic leaking into components, untestable code -->
 Everything in `src/lib/` (`geo.ts`, `game.ts`, `view.ts`, `scene.ts`,
 `facts.ts`, `result.ts`, `sound.ts`, `music.ts`, `protocol.ts`,
-`leaderboard.ts`), `server/room.ts` and `server/daily.ts` is plain
+`leaderboard.ts`, `dailyClient.ts`, `blocklist.ts`), `server/room.ts` and `server/daily.ts` is plain
 TypeScript with no Svelte imports. Scoring, distances, picking, timing
 and seeded picks belong there, with tests.
 Shared rune state lives in `src/state/*.svelte.ts`. Components in

@@ -5,6 +5,7 @@
 // Everything a server receives is untrusted: parseClientMessage is the
 // only way a message gets in, and it rebuilds it from known fields only.
 
+import { isOffensive } from './blocklist'
 import type { LatLon } from './geo'
 
 // Bump when the game or the protocol changes in a way that would make an
@@ -120,7 +121,7 @@ export function cleanName(name: string) {
 const INVISIBLE_LETTERS = /[\u115f\u1160\u3164\uffa0\u2800]/g
 
 // Why a cleaned name can't be used on the public board, or null if it can
-export type NameProblem = 'empty' | 'no-letters' | 'link' | 'reserved'
+export type NameProblem = 'empty' | 'no-letters' | 'link' | 'reserved' | 'offensive'
 
 // Names that could pass for the game or its maker speaking
 const RESERVED = new Set([
@@ -146,6 +147,7 @@ export function nameProblem(name: string): NameProblem | null {
   if (LINK.test(name)) return 'link'
   const bare = name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
   if (RESERVED.has(bare)) return 'reserved'
+  if (isOffensive(name)) return 'offensive'
   return null
 }
 
