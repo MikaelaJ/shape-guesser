@@ -21,7 +21,7 @@ import {
   type StartAnswer,
   type SubmitAnswer,
 } from '../../src/lib/leaderboard'
-import { canSubmit, handleMove, startDaily, totalOf, type DailyState } from '../daily'
+import { canSubmit, handleMove, reviewRounds, startDaily, totalOf, type DailyState } from '../daily'
 import { hashIp, readJson } from './guards'
 
 const GAME_PATH = /^\/daily\/games\/([^/]+)\/(moves|submit)$/
@@ -133,9 +133,21 @@ async function submit(env: Env, id: string, body: unknown, ip: string) {
         id,
       ),
       env.DB.prepare(
-        `INSERT INTO scores (game_id, date, timed, name, score, created_at, ip_hash)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(id, date, timed ? 1 : 0, request.name, score, now, ipHash),
+        `INSERT INTO scores
+           (game_id, date, timed, name, score, created_at, ip_hash, rounds, game_seconds)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(
+        id,
+        date,
+        timed ? 1 : 0,
+        request.name,
+        score,
+        now,
+        ipHash,
+        // For reviewing the score by hand (see "The server" in README.md)
+        JSON.stringify(reviewRounds(game.state)),
+        Math.round((now - game.createdAt) / 1000),
+      ),
     ])
   } catch (error) {
     if (String(error).includes('UNIQUE')) return fail(409, 'cannot-submit')
@@ -157,10 +169,16 @@ async function submit(env: Env, id: string, body: unknown, ip: string) {
 
 async function loadGame(db: D1Database, id: string) {
   const row = await db
-    .prepare('SELECT state, version FROM games WHERE id = ?')
+    .prepare('SELECT state, version, created_at FROM games WHERE id = ?')
     .bind(id)
-    .first<{ state: string; version: number }>()
-  return row ? { state: JSON.parse(row.state) as DailyState, version: row.version } : null
+    .first<{ state: string; version: number; created_at: number }>()
+  return row
+    ? {
+        state: JSON.parse(row.state) as DailyState,
+        version: row.version,
+        createdAt: row.created_at,
+      }
+    : null
 }
 
 // Saves only if the game is still at `version`, i.e. nobody saved it since

@@ -91,7 +91,14 @@
 </script>
 
 <div class="app">
-  <TopBar {timerOn} {musicOn} {soundOn} onMusicPressed={() => (musicStarted = true)} />
+  <TopBar
+    {timerOn}
+    {musicOn}
+    {soundOn}
+    onMusicPressed={() => (musicStarted = true)}
+    {serverUrl}
+    announce={announcer.say}
+  />
 
   <!-- role="application" tells screen readers to pass the arrow keys
        through to the game (keyboard play), instead of using them to read

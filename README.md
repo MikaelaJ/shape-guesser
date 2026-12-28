@@ -65,7 +65,7 @@ The files in `src/lib/` are plain TypeScript with no Svelte in them, so the game
 | `src/components/IntroPanel.svelte`, `RoundPanel.svelte`, `RevealPanel.svelte`, `SummaryPanel.svelte` | The start screen, the round in progress, the result after each round, and the score at the end |
 | `src/state/settings.svelte.ts` | Settings remembered in localStorage, read defensively |
 | `src/lib/leaderboard.ts` | The daily leaderboard's requests and answers, shared by the page and the server, and which dates are open |
-| `server/daily.ts` | The rules of a daily game played through the server: its clock and scoring, so a score on the board can be trusted |
+| `server/daily.ts` | The rules of a daily game played through the server: its clock and scoring, so a score on the board was really played |
 | `server/room.ts`, `src/lib/protocol.ts` | Live multiplayer rooms: the rules and the messages (built, not connected yet) |
 | `server/cloudflare/` | The Cloudflare Worker: routes, the D1 database, checks on every request, and a Durable Object per room |
 | `migrations/` | The database tables, as SQL |
@@ -83,7 +83,7 @@ Some decisions worth explaining:
 - **One clock for both timer settings.** A clue isn't free: asking for it moves the round's clock forward to when it would have appeared. That's what keeps "take every clue straight away" from being the best strategy, and lets the timer-off mode share the same scoring.
 - **Population is fetched at build time, not in the browser.** A script asks Wikidata's query service for every population figure and keeps the newest per place; the result is committed. The game stays fast and keeps working if Wikidata is down, and `pnpm data:population` refreshes it. Places are matched by code, not name (ISO 3166-1 numeric for countries, [P299](https://www.wikidata.org/wiki/Property:P299); FIPS for states, [P5087](https://www.wikidata.org/wiki/Property:P5087)), so Sweden is 752, [Q34](https://www.wikidata.org/wiki/Q34). One exception is set by hand: ISO 528 belongs to the Kingdom of the Netherlands, but the map shape is the country in Europe ([Q55](https://www.wikidata.org/wiki/Q55)).
 - **The daily challenge** uses a seeded random number generator keyed on the date, so everyone gets the same five countries without a server.
-- **The daily leaderboard scores on the server.** A score worked out in the browser can be faked from the dev tools, so for the board each pin goes to a Cloudflare Worker as it's dropped; the server keeps the clock and uses the same scoring function as the page. You play first and choose afterwards whether to add a name. No accounts: the first daily of the day counts, and one connection can add at most 5 scores a day (counted with a salted hash, never the IP address itself). If the server can't be reached, the game carries on in the page; it just can't go on the board.
+- **The daily leaderboard scores on the server.** A score worked out in the browser can be faked from the dev tools, so for the board each pin goes to a Cloudflare Worker as it's dropped; the server keeps the clock and uses the same scoring function as the page. You play first and choose afterwards whether to add a name. No accounts: the first daily of the day counts, and one connection can add at most 5 scores a day (counted with a salted hash, never the IP address itself). If the server can't be reached, the game carries on in the page; it just can't go on the board. What this stops is a made-up score: every point on the board was earned by a pin the server timed. What it can't stop is a script that plays perfectly, since the page has to know each place to draw its outline, and so does anyone reading the code. Hiding the places on the server was considered and dropped: one throwaway game reveals them, and the daily would no longer work without the server. That risk is accepted, and handled by review instead: each score keeps its rounds' times and distances, so a script's fast, even play is easy to spot and remove (see [The server](#the-server)).
 - **Only countries over about 30 000 km² are asked,** so Belgium is the smallest. Smaller ones are still on the map.
 - **Countries and states are one pool of shapes.** The only differences are the score scale and the name: states are shown as "Georgia, USA", so Georgia the state can't be confused with Georgia the country. Another set, like Swedish counties, would just be added to the pool.
 - **State lines are drawn once:** topojson's `mesh` gives only the lines between neighbouring states, so shared borders aren't drawn twice and coastlines come from the country data.
@@ -134,7 +134,7 @@ pnpm server:migrate              # creates the tables in a local database
 pnpm server:dev                  # http://localhost:8787
 ```
 
-To deploy it (once, then only the last step for updates):
+To deploy it (once; after that, the `migrations apply` step when `migrations/` has a new file, then `deploy`):
 
 ```sh
 pnpm exec wrangler login                           # in the browser
@@ -144,9 +144,18 @@ pnpm exec wrangler secret put IP_SALT              # paste a long random string
 pnpm exec wrangler deploy
 ```
 
-To remove a name from a board (e.g. something offensive):
+To review a board, with each score's rounds (put in the date, and `timed = 0` for the untimed board):
 
 ```sh
+pnpm exec wrangler d1 execute outlinr --remote --command "SELECT id, name, score, game_seconds, rounds FROM scores WHERE date = '2026-12-28' AND timed = 1 ORDER BY score DESC LIMIT 20"
+```
+
+What a script looks like: near 25 000 with every round in about the same few seconds, and `game_seconds` barely more than the rounds added up (a person spends time reading each result). On the untimed board the rounds' seconds only count clues, so look at `game_seconds`. A fast expert is possible too, so look at several signs together before removing anything.
+
+To remove a score, by its `id` from the query above, or every score with a name (e.g. something offensive):
+
+```sh
+pnpm exec wrangler d1 execute outlinr --remote --command "DELETE FROM scores WHERE id = 123"
 pnpm exec wrangler d1 execute outlinr --remote --command "DELETE FROM scores WHERE name = 'the name'"
 ```
 

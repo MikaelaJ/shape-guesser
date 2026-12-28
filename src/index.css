@@ -142,6 +142,10 @@ button.primary:disabled {
   display: flex;
   gap: 0.5rem;
 }
+/* Only on phones (see the end of the file) */
+.menu-button {
+  display: none;
+}
 .chip-button {
   background: var(--panel);
   backdrop-filter: blur(8px);
@@ -214,7 +218,8 @@ button.primary:disabled {
 
 .intro {
   left: 50%;
-  bottom: 2rem;
+  /* Room for the credits below it */
+  bottom: 3.5rem;
   translate: -50% 0;
   width: min(34rem, calc(100% - 2rem));
 }
@@ -244,10 +249,52 @@ button.primary:disabled {
   margin: 0.5rem 0 0;
   padding-left: 1.1rem;
 }
+/* The credits on the start screen, below the panel. Plain text: the
+   globe behind can be light land, so a dark glow that fades out with no
+   edge, and a shadow round the letters, keep it readable (WCAG AA)
+   without a box */
 .sources {
-  margin: 1rem 0 0;
-  color: var(--muted);
-  font-size: 0.8rem;
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1rem 1.75rem;
+  /* Grey, so the white links stand out from it (see below) */
+  color: oklch(0.62 0.01 75);
+  font-size: 0.75rem;
+  text-align: center;
+  text-shadow:
+    0 0 1px var(--bg),
+    0 0 2px var(--bg),
+    0 0 3px var(--bg),
+    0 0 5px var(--bg),
+    0 0 8px var(--bg);
+}
+/* The glow: a dark patch behind the text, blurred so it has no edge.
+   Its blurred rim stays in the padding, clear of the letters. */
+.sources::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: oklch(0.18 0.03 340 / 0.95);
+  filter: blur(10px);
+}
+/* Links without an underline, told apart by colour: white on the grey
+   text is 3.2:1, over the 3:1 WCAG 1.4.1 asks of colour alone. The
+   underline comes back on hover and keyboard focus. */
+.sources a {
+  color: var(--text);
+  text-decoration: none;
+}
+.sources a:hover,
+.sources a:focus-visible {
+  text-decoration: underline;
 }
 .how strong {
   color: var(--text);
@@ -494,7 +541,43 @@ button.primary:disabled {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.daily-board .more {
+/* Today's top scores, opened from the header. The panel hangs below
+   the header's buttons, on the right, and scrolls inside itself. */
+.settings {
+  position: relative;
+}
+.top-scores {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 2;
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 7rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+  margin: 0;
+}
+.top-scores h2 {
+  font-size: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+.board-kinds {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+/* Filled, not just a different colour, so the chosen board shows
+   without relying on colour (WCAG 1.4.1) */
+.board-kinds button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 500;
+}
+.top-scores .actions {
+  margin-top: 1rem;
+}
+.board-more {
   margin: 0.4rem 0 0;
   color: var(--muted);
   font-size: 0.85rem;
@@ -534,21 +617,130 @@ button.primary:disabled {
   .byline {
     display: none;
   }
-  .round {
-    top: 4rem;
-    left: 50%;
-    translate: -50% 0;
-    width: 11rem;
-    padding: 0.75rem;
+  /* The credits wrap to a few lines here: the panel sits above them.
+     With How to play open it can be taller than the space left: it
+     scrolls inside itself instead of going off the top of the screen. */
+  .intro {
+    bottom: 6rem;
+    max-height: calc(100% - 10.5rem);
+    overflow-y: auto;
+    box-sizing: border-box;
   }
-  .prompt {
-    font-size: 1.05rem;
+  /* The header's buttons don't fit beside the name: they go in a
+     dropdown behind "Menu" (TopBar.svelte), one per line, 44 px tall */
+  .menu {
+    position: relative;
+  }
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .settings {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    flex-direction: column;
+    width: min(18rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 0.75rem;
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+  }
+  .settings.open {
+    display: flex;
+  }
+  .settings .chip-button {
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+  }
+  /* Inside the dropdown, the top scores open in place */
+  .top-scores {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 0.5rem;
+    padding: 0.25rem 0 0;
+    background: none;
+    backdrop-filter: none;
+    border: none;
+  }
+
+  /* The round as a short strip across the top: a small shape on the
+     left, the rest beside it, so the middle of the globe stays free */
+  .round {
+    top: 4.75rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    padding: 0.6rem 0.75rem;
+    display: grid;
+    grid-template-columns: 4.5rem 1fr auto;
+    grid-template-areas:
+      'shape eyebrow eyebrow'
+      'shape prompt clue'
+      'shape clock clock'
+      'shape speed speed'
+      'clues clues clues';
+    column-gap: 0.75rem;
+    align-items: center;
+    text-align: left;
   }
   .round .silhouette {
-    max-height: 7rem;
+    grid-area: shape;
+    width: 4.5rem;
+    height: 4.5rem;
   }
+  .round .eyebrow {
+    grid-area: eyebrow;
+    margin: 0;
+    font-size: 0.75rem;
+  }
+  .prompt {
+    grid-area: prompt;
+    margin: 0;
+    font-size: 1rem;
+  }
+  .clue-button {
+    grid-area: clue;
+    margin: 0;
+    min-height: 44px;
+  }
+  .clock {
+    grid-area: clock;
+    margin-top: 0.35rem;
+  }
+  .speed {
+    grid-area: speed;
+    margin-top: 0.2rem;
+    font-size: 0.75rem;
+  }
+  /* The clues side by side, label and value on one line */
+  .clues {
+    grid-area: clues;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 0.5rem;
+    padding-top: 0.4rem;
+  }
+  .clues div {
+    padding: 0;
+    border: none;
+  }
+  .clues dt,
   .clues dd {
-    font-size: 0.85rem;
+    display: inline;
+    font-size: 0.8rem;
+  }
+  .clues dt::after {
+    content: ': ';
   }
   .reveal {
     left: 1rem;
@@ -559,7 +751,7 @@ button.primary:disabled {
   .reveal h2 {
     font-size: 2rem;
   }
-  /* Just below the header, whose buttons wrap to two lines here */
+  /* Just below the header */
   .summary {
     top: 5rem;
     translate: -50% 0;

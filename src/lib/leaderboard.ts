@@ -2,10 +2,11 @@
 // and the server. Plain TypeScript with no platform code, like
 // protocol.ts for the live rooms.
 //
-// The daily is played through the server so the score can be trusted:
+// The daily is played through the server so a score can't be made up:
 // the page sends each pin as it's dropped, the server keeps the clock
 // and decides the points, and only a game the server scored can go on
-// the board.
+// the board. A script that plays perfectly still can; that's handled by
+// reviewing the board (see "The server" in README.md).
 //
 // Every request is untrusted: the parse functions are the only way one
 // gets in, and they rebuild it from known fields only.

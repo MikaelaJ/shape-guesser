@@ -1,10 +1,10 @@
 <script lang="ts">
   import { fetchBoard } from '../lib/dailyClient'
-  import type { Board } from '../lib/leaderboard'
+  import type { Board, BoardEntry } from '../lib/leaderboard'
   import { MAX_NAME_LENGTH, cleanName, nameProblem, type NameProblem } from '../lib/protocol'
-  import { points } from '../lib/result'
   import type { Game } from '../state/game.svelte'
   import { readText, writeText } from '../state/settings.svelte'
+  import BoardList from './BoardList.svelte'
 
   // The end of a daily: add the score to today's board or not, then the
   // board itself. Shown inside the summary.
@@ -29,7 +29,7 @@
   let board = $state.raw<Board | null>(null)
   let loadingBoard = $state(false)
   // Your entry, once submitted, to mark it on the board
-  let mine = $state.raw<{ rank: number; name: string; score: number } | null>(null)
+  let mine = $state.raw<BoardEntry | null>(null)
 
   const boardName = $derived(game.boardTimed ? 'timed' : 'untimed')
 
@@ -95,7 +95,7 @@
     }
   }
 
-  const isMine = (entry: { rank: number; name: string; score: number }) =>
+  const isMine = (entry: BoardEntry) =>
     mine !== null &&
     entry.rank === mine.rank &&
     entry.name === mine.name &&
@@ -111,25 +111,7 @@
     {#if mine}
       <p class="place">You’re #{mine.rank} of {board.count}.</p>
     {/if}
-    {#if board.top.length}
-      <ol class="board">
-        {#each board.top as entry, i (i)}
-          <li class={{ mine: isMine(entry) }}>
-            <span class="rank">{entry.rank}</span>
-            <!-- bdi: a right-to-left name can't reorder the rank and points -->
-            <bdi class="who">
-              {entry.name}{#if isMine(entry)}<span class="sr-only"> (you)</span>{/if}
-            </bdi>
-            <span class="pts">{points(entry.score)}</span>
-          </li>
-        {/each}
-      </ol>
-      {#if board.count > board.top.length}
-        <p class="more">and {points(board.count - board.top.length)} more</p>
-      {/if}
-    {:else}
-      <p>No scores yet today. Be the first!</p>
-    {/if}
+    <BoardList {board} {isMine} />
   {:else if game.boardStatus === 'ranked' && !declined}
     <h3 id="board-title">Add your score to today’s board?</h3>
     <form onsubmit={submit}>

@@ -119,3 +119,16 @@ export const totalOf = (state: DailyState) => state.results.reduce((sum, r) => s
 
 // Only a game the server scored all the way through, and only once
 export const canSubmit = (state: DailyState) => state.phase === 'finished' && !state.submitted
+
+// One round as kept with a score, for reviewing it by hand
+// (migrations/0002_score_review.sql). Rounded, since it's for reading:
+// tenths of a second, whole kilometres. No pins: they aren't needed to
+// spot a script, so they aren't kept.
+export type ReviewRound = { seconds: number; km: number | null; score: number }
+
+export const reviewRounds = (state: DailyState): ReviewRound[] =>
+  state.results.map(({ seconds, km, score }) => ({
+    seconds: Math.round(seconds * 10) / 10,
+    km: km === null ? null : Math.round(km),
+    score,
+  }))
