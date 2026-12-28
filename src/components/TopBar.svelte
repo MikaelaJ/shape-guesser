@@ -1,12 +1,15 @@
 <script lang="ts">
   import { PORTFOLIO_URL } from '../lib/result'
   import type { StoredBoolean } from '../state/settings.svelte'
+  import TopScores from './TopScores.svelte'
 
   let {
     timerOn,
     musicOn,
     soundOn,
     onMusicPressed,
+    serverUrl,
+    announce,
   }: {
     timerOn: StoredBoolean
     musicOn: StoredBoolean
@@ -14,6 +17,9 @@
     // Pressing Music counts as the player asking for music, so it may
     // start (see the music effect in App.svelte)
     onMusicPressed: () => void
+    // The leaderboard server, or '' without one
+    serverUrl: string
+    announce: (message: string) => void
   } = $props()
 </script>
 
@@ -25,6 +31,9 @@
     </span>
   </p>
   <div class="settings">
+    {#if serverUrl}
+      <TopScores {serverUrl} timerOn={timerOn.current} {announce} />
+    {/if}
     <!-- A time limit you can't turn off fails WCAG 2.2.1, and not
          everyone can find a place in 60 seconds -->
     <button

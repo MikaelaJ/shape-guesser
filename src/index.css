@@ -494,7 +494,43 @@ button.primary:disabled {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.daily-board .more {
+/* Today's top scores, opened from the header. The panel hangs below
+   the header's buttons, on the right, and scrolls inside itself. */
+.settings {
+  position: relative;
+}
+.top-scores {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 2;
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 7rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+  margin: 0;
+}
+.top-scores h2 {
+  font-size: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+.board-kinds {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+/* Filled, not just a different colour, so the chosen board shows
+   without relying on colour (WCAG 1.4.1) */
+.board-kinds button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 500;
+}
+.top-scores .actions {
+  margin-top: 1rem;
+}
+.board-more {
   margin: 0.4rem 0 0;
   color: var(--muted);
   font-size: 0.85rem;
@@ -534,8 +570,19 @@ button.primary:disabled {
   .byline {
     display: none;
   }
+  /* Four buttons don't fit in a row beside the name: two by two, each
+     label on one line */
+  .settings {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.35rem;
+  }
+  .chip-button {
+    white-space: nowrap;
+  }
+  /* Below the header's buttons (two rows here) */
   .round {
-    top: 4rem;
+    top: 6.5rem;
     left: 50%;
     translate: -50% 0;
     width: 11rem;
@@ -559,11 +606,11 @@ button.primary:disabled {
   .reveal h2 {
     font-size: 2rem;
   }
-  /* Just below the header, whose buttons wrap to two lines here */
+  /* Just below the header's buttons (two rows here) */
   .summary {
-    top: 5rem;
+    top: 6.5rem;
     translate: -50% 0;
-    max-height: calc(100% - 6rem);
+    max-height: calc(100% - 7.5rem);
   }
 }
 
