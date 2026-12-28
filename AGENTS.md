@@ -127,8 +127,9 @@ Accessibility is a core part of this game. Every UI change must keep:
 - The timer can be turned off (WCAG 2.2.1) and pauses when the tab is hidden.
   One agreed exception: the timed daily for the leaderboard runs on the
   server's clock, which can't see the tab, so it keeps running. The page
-  must say so before the game starts, and the untimed board stays open
-  to anyone who needs no time pressure.
+  must say so before the game starts (in "How to play" on the start
+  screen), and the untimed board stays open to anyone who needs no time
+  pressure.
 - Music never starts on page load, has its own toggle (WCAG 1.4.2), and is
   downloaded only when it first plays. Sound effects only follow a user action.
 - Zoom buttons with accessible names, disabled at the limits.

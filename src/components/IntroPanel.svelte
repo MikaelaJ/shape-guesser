@@ -26,11 +26,7 @@
     </button>
     <button type="button" onclick={() => onPlay(false)}>Random shapes</button>
   </div>
-  {#if board === 'timed'}
-    <!-- Said before the game starts, as AGENTS.md §8 asks: on the timed
-         daily the clock doesn't pause in another tab -->
-    <p class="board-note">Timed daily: the clock keeps running if you switch tabs.</p>
-  {:else if board === 'untimed'}
+  {#if board === 'untimed'}
     <p class="board-note">Today’s challenge can go on the untimed leaderboard.</p>
   {:else if board === 'played'}
     <p class="board-note">
@@ -60,6 +56,15 @@
         the time, half. Turn the timer off at the top to play without a time limit; clues then only come
         when you ask, and still cost the same.
       </li>
+      {#if board}
+        <!-- Said before the game starts, as AGENTS.md §8 asks: on the
+             timed daily the clock doesn't pause in another tab -->
+        <li>
+          <strong>Leaderboard:</strong> today’s challenge can go on today’s board. With the timer on,
+          its clock runs on our server, so it keeps going if you switch tabs. Prefer no clock? Turn the
+          timer off for the untimed board.
+        </li>
+      {/if}
       <li>
         Inside the shape is a perfect score. Outside, distance is measured to its nearest border,
         not its centre.
