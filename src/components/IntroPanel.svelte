@@ -29,10 +29,7 @@
   {#if board === 'timed'}
     <!-- Said before the game starts, as AGENTS.md §8 asks: on the timed
          daily the clock doesn't pause in another tab -->
-    <p class="board-note">
-      Today’s challenge can go on the leaderboard. Its clock runs on our server, so it keeps going
-      if you switch tabs. Prefer no clock? Turn the timer off at the top for the untimed board.
-    </p>
+    <p class="board-note">Timed daily: the clock keeps running if you switch tabs.</p>
   {:else if board === 'untimed'}
     <p class="board-note">Today’s challenge can go on the untimed leaderboard.</p>
   {:else if board === 'played'}
