@@ -142,6 +142,10 @@ button.primary:disabled {
   display: flex;
   gap: 0.5rem;
 }
+/* Only on phones (see the end of the file) */
+.menu-button {
+  display: none;
+}
 .chip-button {
   background: var(--panel);
   backdrop-filter: blur(8px);
@@ -613,36 +617,130 @@ button.primary:disabled {
   .byline {
     display: none;
   }
-  /* The credits wrap to a few lines here: the panel sits above them */
+  /* The credits wrap to a few lines here: the panel sits above them.
+     With How to play open it can be taller than the space left: it
+     scrolls inside itself instead of going off the top of the screen. */
   .intro {
     bottom: 6rem;
+    max-height: calc(100% - 10.5rem);
+    overflow-y: auto;
+    box-sizing: border-box;
   }
-  /* Four buttons don't fit in a row beside the name: two by two, each
-     label on one line */
+  /* The header's buttons don't fit beside the name: they go in a
+     dropdown behind "Menu" (TopBar.svelte), one per line, 44 px tall */
+  .menu {
+    position: relative;
+  }
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
   .settings {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 0.35rem;
-  }
-  .chip-button {
-    white-space: nowrap;
-  }
-  /* Below the header's buttons (two rows here) */
-  .round {
-    top: 6.5rem;
-    left: 50%;
-    translate: -50% 0;
-    width: 11rem;
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    flex-direction: column;
+    width: min(18rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    box-sizing: border-box;
     padding: 0.75rem;
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--line);
+    border-radius: 20px;
   }
-  .prompt {
-    font-size: 1.05rem;
+  .settings.open {
+    display: flex;
+  }
+  .settings .chip-button {
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+  }
+  /* Inside the dropdown, the top scores open in place */
+  .top-scores {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 0.5rem;
+    padding: 0.25rem 0 0;
+    background: none;
+    backdrop-filter: none;
+    border: none;
+  }
+
+  /* The round as a short strip across the top: a small shape on the
+     left, the rest beside it, so the middle of the globe stays free */
+  .round {
+    top: 4.75rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    padding: 0.6rem 0.75rem;
+    display: grid;
+    grid-template-columns: 4.5rem 1fr auto;
+    grid-template-areas:
+      'shape eyebrow eyebrow'
+      'shape prompt clue'
+      'shape clock clock'
+      'shape speed speed'
+      'clues clues clues';
+    column-gap: 0.75rem;
+    align-items: center;
+    text-align: left;
   }
   .round .silhouette {
-    max-height: 7rem;
+    grid-area: shape;
+    width: 4.5rem;
+    height: 4.5rem;
   }
+  .round .eyebrow {
+    grid-area: eyebrow;
+    margin: 0;
+    font-size: 0.75rem;
+  }
+  .prompt {
+    grid-area: prompt;
+    margin: 0;
+    font-size: 1rem;
+  }
+  .clue-button {
+    grid-area: clue;
+    margin: 0;
+    min-height: 44px;
+  }
+  .clock {
+    grid-area: clock;
+    margin-top: 0.35rem;
+  }
+  .speed {
+    grid-area: speed;
+    margin-top: 0.2rem;
+    font-size: 0.75rem;
+  }
+  /* The clues side by side, label and value on one line */
+  .clues {
+    grid-area: clues;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 0.5rem;
+    padding-top: 0.4rem;
+  }
+  .clues div {
+    padding: 0;
+    border: none;
+  }
+  .clues dt,
   .clues dd {
-    font-size: 0.85rem;
+    display: inline;
+    font-size: 0.8rem;
+  }
+  .clues dt::after {
+    content: ': ';
   }
   .reveal {
     left: 1rem;
@@ -653,11 +751,11 @@ button.primary:disabled {
   .reveal h2 {
     font-size: 2rem;
   }
-  /* Just below the header's buttons (two rows here) */
+  /* Just below the header */
   .summary {
-    top: 6.5rem;
+    top: 5rem;
     translate: -50% 0;
-    max-height: calc(100% - 7.5rem);
+    max-height: calc(100% - 6rem);
   }
 }
 

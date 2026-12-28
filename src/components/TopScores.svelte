@@ -19,7 +19,6 @@
   let board = $state.raw<Board | null>(null)
   let loading = $state(false)
   let error = $state('')
-  let menu: HTMLDivElement
   let toggleButton: HTMLButtonElement
   // Only the latest request may show its board: switching boards quickly
   // could otherwise let a slow, older answer replace the newer one
@@ -61,6 +60,16 @@
     toggleButton.focus()
   }
 
+  function escapeCloses(element: HTMLDivElement) {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!open || event.key !== 'Escape') return
+      event.stopPropagation()
+      close()
+    }
+    element.addEventListener('keydown', onKeyDown)
+    return () => element.removeEventListener('keydown', onKeyDown)
+  }
+
   function show(kind: boolean) {
     if (kind === timed && board) return
     timed = kind
@@ -69,15 +78,13 @@
   }
 </script>
 
-<!-- Escape closes it while focus is in it (the button or the panel), and
-     never takes focus from the globe -->
-<svelte:window
-  onkeydown={(event) => {
-    if (open && event.key === 'Escape' && menu.contains(document.activeElement)) close()
-  }}
-/>
-
-<div class="top-scores-menu" bind:this={menu}>
+<!-- Escape closes it while focus is in it (the button or the panel), so it
+     never takes focus from the globe. Listened for on this element, not
+     the window: it then comes before the phone menu's own Escape (in
+     TopBar), and stops there, so one Escape closes one thing. An
+     attachment, since Svelte's check doesn't expect a key handler on a
+     div, though Escape-to-close on a container is the usual pattern. -->
+<div class="top-scores-menu" {@attach escapeCloses}>
   <button
     type="button"
     class="chip-button"
