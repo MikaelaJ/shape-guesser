@@ -3,7 +3,7 @@ import { GRACE_SECONDS, ROUNDS, ROUND_SECONDS } from '../src/lib/game'
 import type { LatLon } from '../src/lib/geo'
 import type { Move, MoveAnswer } from '../src/lib/leaderboard'
 import { PROTOCOL_VERSION } from '../src/lib/protocol'
-import { canSubmit, handleMove, startDaily, totalOf, type DailyState } from './daily'
+import { canSubmit, handleMove, reviewRounds, startDaily, totalOf, type DailyState } from './daily'
 
 // The daily for this date starts with Burkina Faso (pinned in game.test.ts)
 const DATE = '2026-01-01'
@@ -194,5 +194,20 @@ describe('a whole game', () => {
     game.move({ type: 'clue', round: 0, upTo: 15 })
     game.guess(0)
     expect(JSON.parse(JSON.stringify(game.state))).toEqual(game.state)
+  })
+
+  it('keeps each round for review, rounded and without the pins', () => {
+    const state = {
+      results: [
+        { guess: { lat: 1, lon: 2 }, km: 0, seconds: 3.14159, score: 4968 },
+        { guess: { lat: 3, lon: 4 }, km: 812.6, seconds: 12.06, score: 3100 },
+        { guess: null, km: null, seconds: 30, score: 0 },
+      ],
+    } as DailyState
+    expect(reviewRounds(state)).toEqual([
+      { seconds: 3.1, km: 0, score: 4968 },
+      { seconds: 12.1, km: 813, score: 3100 },
+      { seconds: 30, km: null, score: 0 },
+    ])
   })
 })
