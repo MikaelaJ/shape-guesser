@@ -214,7 +214,8 @@ button.primary:disabled {
 
 .intro {
   left: 50%;
-  bottom: 2rem;
+  /* Room for the credits below it */
+  bottom: 3.5rem;
   translate: -50% 0;
   width: min(34rem, calc(100% - 2rem));
 }
@@ -244,10 +245,52 @@ button.primary:disabled {
   margin: 0.5rem 0 0;
   padding-left: 1.1rem;
 }
+/* The credits on the start screen, below the panel. Plain text: the
+   globe behind can be light land, so a dark glow that fades out with no
+   edge, and a shadow round the letters, keep it readable (WCAG AA)
+   without a box */
 .sources {
-  margin: 1rem 0 0;
-  color: var(--muted);
-  font-size: 0.8rem;
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1rem 1.75rem;
+  /* Grey, so the white links stand out from it (see below) */
+  color: oklch(0.62 0.01 75);
+  font-size: 0.75rem;
+  text-align: center;
+  text-shadow:
+    0 0 1px var(--bg),
+    0 0 2px var(--bg),
+    0 0 3px var(--bg),
+    0 0 5px var(--bg),
+    0 0 8px var(--bg);
+}
+/* The glow: a dark patch behind the text, blurred so it has no edge.
+   Its blurred rim stays in the padding, clear of the letters. */
+.sources::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: oklch(0.18 0.03 340 / 0.95);
+  filter: blur(10px);
+}
+/* Links without an underline, told apart by colour: white on the grey
+   text is 3.2:1, over the 3:1 WCAG 1.4.1 asks of colour alone. The
+   underline comes back on hover and keyboard focus. */
+.sources a {
+  color: var(--text);
+  text-decoration: none;
+}
+.sources a:hover,
+.sources a:focus-visible {
+  text-decoration: underline;
 }
 .how strong {
   color: var(--text);
@@ -569,6 +612,10 @@ button.primary:disabled {
 @media (max-width: 640px) {
   .byline {
     display: none;
+  }
+  /* The credits wrap to a few lines here: the panel sits above them */
+  .intro {
+    bottom: 6rem;
   }
   /* Four buttons don't fit in a row beside the name: two by two, each
      label on one line */

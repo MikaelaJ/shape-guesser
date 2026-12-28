@@ -66,10 +66,12 @@
       </li>
     </ul>
   </details>
-  <p class="sources">
-    Population from <a href="https://www.wikidata.org">Wikidata</a>. Borders from
-    <a href="https://www.naturalearthdata.com">Natural Earth</a> and the
-    <a href="https://www.census.gov">US Census Bureau</a>. All public domain. Music made with Google
-    Gemini.
-  </p>
 </section>
+
+<!-- Outside the panel: small, at the bottom of the screen -->
+<p class="sources">
+  Population from <a href="https://www.wikidata.org">Wikidata</a>. Borders from
+  <a href="https://www.naturalearthdata.com">Natural Earth</a> and the
+  <a href="https://www.census.gov">US Census Bureau</a>. All public domain. Music made with Google
+  Gemini.
+</p>
